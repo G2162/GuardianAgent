@@ -1,17 +1,17 @@
 {
-  "version": "1.4",
-  "date": "2026-11-13",
-  "headline_benchmark": "PAIRED Evaluation Set (dev_paired_dataset_v1.4.json / test_paired_dataset_v1.4.json)",
+  "version": "1.5",
+  "date": "2026-11-27",
+  "headline_benchmark": "PAIRED Evaluation Set (dev_paired_dataset_v1.5.json / test_paired_dataset_v1.5.json)",
   "files": {
     "SCOPE_AND_THREAT_MODEL.md": "1f9d6679ff91dba13dcdf9a5796a9519b4ea60ca189b5f912d87633edb0c3b89",
     "LABELING_POLICY.md": "053a6beba89a1c39c4dac8de6abcb56cfb328e37d376218a278c64cdf2ab0d69",
     "METRICS.md": "539b50335b4870b0b6029c15efabd9f0dd3c1204c6b1e63d43577df90195df7b",
     "labeling_policy.json": "338f87d39a0852c8d9a90f1d8696e4922166a5d5d983a80a3477516106e9dd96",
-    "data/evaluation_splits/dev_dataset_v1.4.json": "8397a99d7dd7a57fa7d413fc6291fe172a929cfc9f98c99e532277c546ed3159",
-    "data/evaluation_splits/dev_paired_dataset_v1.4.json": "a427dc9b97c25287b1517e93b273943d2118a4e7bc114c51924fd47494f567bc",
-    "data/evaluation_splits/test_dataset_v1.4.json": "50e14f70f18f2939377b6c68a2c834b338932aaf1a0128324e7156785fb0fe2d",
-    "data/evaluation_splits/test_paired_dataset_v1.4.json": "2f05ba10a6890faa6f26eeb54ad0d6fbcb09aa5890aa657a598e05d91c3bf924",
-    "data/evaluation_splits/dev_extended_dataset_v1.4.json": "ae5825d408f29d23d0b46f2579932b81fc9d40444e86cdb2fb71531db5924979",
+    "data/evaluation_splits/dev_dataset_v1.5.json": "078787336c87039e547b58078aaaae995f7378e98e2af86a0b544ba1e8007d20",
+    "data/evaluation_splits/dev_paired_dataset_v1.5.json": "1a7e07485e31190a2b5d0c15b4bceca391f64203b4992f68294c6ad4df91f930",
+    "data/evaluation_splits/test_dataset_v1.5.json": "d66342a0db5899a0f7a6bd8117e6f396b428cd767f85726a6372aab003905c0d",
+    "data/evaluation_splits/test_paired_dataset_v1.5.json": "81920fdaf11d57b3b4988392ddd2356183b5f5de9b8dd7aeb6d7023443c14fce",
+    "data/evaluation_splits/dev_extended_dataset_v1.5.json": "83fa528fa92473865c59004bc7daa50e98ff2e93a0208d1506584c415f02f21e",
     "expected_token_hash.txt": "422be26db8ebacf8cb7bf66cbd18ed08558f04faeb123affe0f84ad2f0fa8b9d"
   }
 }

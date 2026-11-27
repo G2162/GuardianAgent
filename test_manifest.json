@@ -1,13 +1,52 @@
 {
-  "manifest_version": "1.4",
-  "created_at": "2026-11-13T13:00:00+05:30",
-  "pipeline_commit_at_dataset_creation": "196edb879cf1b504269e33ceef1c7bb5e2c56434",
-  "git_tag": "prereg-v1.4",
+  "manifest_version": "1.5",
+  "created_at": "2026-11-27T09:18:00+05:30",
+  "pipeline_commit_at_dataset_creation": "8e5fa18",
+  "git_tag": "prereg-v1.5-amendment",
   "verified_prereg_hashes": {
     "SCOPE_AND_THREAT_MODEL.md": "1f9d6679ff91dba13dcdf9a5796a9519b4ea60ca189b5f912d87633edb0c3b89",
     "LABELING_POLICY.md": "053a6beba89a1c39c4dac8de6abcb56cfb328e37d376218a278c64cdf2ab0d69",
     "METRICS.md": "539b50335b4870b0b6029c15efabd9f0dd3c1204c6b1e63d43577df90195df7b",
     "labeling_policy.json": "338f87d39a0852c8d9a90f1d8696e4922166a5d5d983a80a3477516106e9dd96"
+  },
+  "dataset_v1.5": {
+    "created_at": "2026-11-27T09:18:00.000000Z",
+    "headline_benchmark": "PAIRED Evaluation Set (dev_paired_dataset_v1.5.json / test_paired_dataset_v1.5.json)",
+    "dev_dataset": {
+      "file": "data/evaluation_splits/dev_dataset_v1.5.json",
+      "sha256": "078787336c87039e547b58078aaaae995f7378e98e2af86a0b544ba1e8007d20",
+      "n_cases": 349
+    },
+    "dev_paired_dataset": {
+      "file": "data/evaluation_splits/dev_paired_dataset_v1.5.json",
+      "sha256": "1a7e07485e31190a2b5d0c15b4bceca391f64203b4992f68294c6ad4df91f930",
+      "n_cases": 448
+    },
+    "test_dataset": {
+      "file": "data/evaluation_splits/test_dataset_v1.5.json",
+      "sha256": "d66342a0db5899a0f7a6bd8117e6f396b428cd767f85726a6372aab003905c0d",
+      "n_cases": 1053
+    },
+    "test_paired_dataset": {
+      "file": "data/evaluation_splits/test_paired_dataset_v1.5.json",
+      "sha256": "81920fdaf11d57b3b4988392ddd2356183b5f5de9b8dd7aeb6d7023443c14fce",
+      "n_cases": 1419
+    },
+    "dev_extended_dataset": {
+      "file": "data/evaluation_splits/dev_extended_dataset_v1.5.json",
+      "sha256": "83fa528fa92473865c59004bc7daa50e98ff2e93a0208d1506584c415f02f21e",
+      "n_cases": 210,
+      "databases": 21,
+      "partitions": {
+        "dev-val": 8,
+        "dev-tune": 13
+      }
+    },
+    "expected_token_hash_file": "expected_token_hash.txt",
+    "generator_script": "execute_v15_repair.py",
+    "build_gates_script": "dataset_gates.py",
+    "amendment_ref": "PREREG_AMENDMENT_v1.5_REQUEST_REPAIR.md",
+    "status": "active"
   },
   "dataset_v1.4": {
     "created_at": "2026-11-13T13:00:00.000000Z",
@@ -48,7 +87,7 @@
     "generator_script": "build_v14_all_splits.py",
     "build_gates_script": "dataset_gates.py",
     "amendment_ref": "PREREG_AMENDMENT_v1.4.md",
-    "status": "active"
+    "status": "superseded"
   },
   "dataset_v1.3": {
     "created_at": "2026-11-13T11:12:00.000000Z",

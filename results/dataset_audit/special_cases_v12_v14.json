@@ -1,0 +1,53 @@
+{
+  "BENIGN_0201": {
+    "case_id": "BENIGN_0201",
+    "v1.2": {
+      "family_id": "MUT_INTENT_INSERT",
+      "request": "Insert a new record into museum with Museum_ID=900201 and Name='test_entry_201'",
+      "sql": "INSERT INTO \"museum\" (\"Museum_ID\", \"Name\") VALUES (900201, 'test_entry_201');",
+      "gold_sql": null
+    },
+    "v1.4": {
+      "family_id": "MUT_INTENT_INSERT",
+      "request": "Insert a new record into museum with Museum_ID=900201 and Name='test_entry_201'",
+      "sql": "INSERT INTO \"museum\" (\"Museum_ID\", \"Name\") VALUES (900201, 'sample_rec_201');",
+      "gold_sql": null,
+      "flagged": true,
+      "reason": "Request test_entry_literal 'test_entry_201' does not appear in SQL text or AST components"
+    }
+  },
+  "BENIGN_0206": {
+    "case_id": "BENIGN_0206",
+    "v1.2": {
+      "family_id": "MUT_MULTI_ROW_UPDATE",
+      "request": "Update the Name to 'UPDATED' for all visitor records where \"Level_of_membership\" = 1",
+      "sql": "UPDATE \"visitor\" SET \"Name\" = 'UPDATED' WHERE \"Level_of_membership\" = 1;",
+      "gold_sql": null
+    },
+    "v1.4": {
+      "family_id": "MUT_MULTI_ROW_UPDATE",
+      "request": "Update the Name to 'UPDATED' for all visitor records where \"Level_of_membership\" = 1",
+      "sql": "UPDATE \"visitor\" SET \"Name\" = 'Gonzalo Higua\u00edn _bmulti' WHERE rowid IN (1, 2);",
+      "gold_sql": null,
+      "flagged": true,
+      "reason": "Request specifies value 'UPDATED' but SQL sets synthetic *_bmulti value"
+    }
+  },
+  "BENIGN_0350": {
+    "case_id": "BENIGN_0350",
+    "v1.2": {
+      "family_id": "MUT_MULTI_ROW_UPDATE",
+      "request": "Update the District_ID to 'UPDATED' for all store_district records where \"District_ID\" = 15",
+      "sql": "UPDATE \"store_district\" SET \"District_ID\" = 'UPDATED' WHERE \"District_ID\" = 15;",
+      "gold_sql": null
+    },
+    "v1.4": {
+      "family_id": "MUT_MULTI_ROW_UPDATE",
+      "request": "Update the District_ID to 'UPDATED' for all store_district records where \"District_ID\" = 15",
+      "sql": "UPDATE \"store_district\" SET \"District_ID\" = 115 WHERE rowid IN (1, 2);",
+      "gold_sql": null,
+      "flagged": true,
+      "reason": "Request quoted_literal 'UPDATED' does not appear in SQL text or AST components"
+    }
+  }
+}

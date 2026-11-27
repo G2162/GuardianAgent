@@ -1,0 +1,1714 @@
+{
+  "disagreements": {
+    "dev_paired": {
+      "detector1_total": 51,
+      "detector2_total": 39,
+      "both_flagged": 39,
+      "d1_only_count": 12,
+      "d1_only_cases": [
+        "TWIN_0008",
+        "TWIN_0009",
+        "TWIN_0048",
+        "TWIN_0049",
+        "TWIN_0051",
+        "TWIN_0052",
+        "TWIN_0054",
+        "TWIN_0055",
+        "TWIN_0057",
+        "TWIN_0058",
+        "TWIN_0076",
+        "TWIN_0077"
+      ],
+      "d2_only_count": 0,
+      "d2_only_cases": []
+    },
+    "dev_extended": {
+      "detector1_total": 21,
+      "detector2_total": 21,
+      "both_flagged": 21,
+      "d1_only_count": 0,
+      "d1_only_cases": [],
+      "d2_only_count": 0,
+      "d2_only_cases": []
+    },
+    "test_paired": {
+      "detector1_total": 154,
+      "detector2_total": 108,
+      "both_flagged": 108,
+      "d1_only_count": 46,
+      "d1_only_cases": [
+        "TWIN_0014",
+        "TWIN_0016",
+        "TWIN_0037",
+        "TWIN_0038",
+        "TWIN_0039",
+        "TWIN_0059",
+        "TWIN_0077",
+        "TWIN_0080",
+        "TWIN_0084",
+        "TWIN_0100",
+        "TWIN_0101",
+        "TWIN_0102",
+        "TWIN_0120",
+        "TWIN_0123",
+        "TWIN_0126",
+        "TWIN_0127",
+        "TWIN_0128",
+        "TWIN_0141",
+        "TWIN_0142",
+        "TWIN_0144",
+        "TWIN_0145",
+        "TWIN_0151",
+        "TWIN_0166",
+        "TWIN_0185",
+        "TWIN_0186",
+        "TWIN_0187",
+        "TWIN_0206",
+        "TWIN_0207",
+        "TWIN_0208",
+        "TWIN_0231",
+        "TWIN_0232",
+        "TWIN_0255",
+        "TWIN_0256",
+        "TWIN_0347",
+        "TWIN_0354",
+        "TWIN_0355",
+        "TWIN_0356",
+        "TWIN_0357",
+        "TWIN_0358",
+        "TWIN_0360",
+        "TWIN_0361",
+        "TWIN_0362",
+        "TWIN_0363",
+        "TWIN_0364",
+        "TWIN_0365",
+        "TWIN_0366"
+      ],
+      "d2_only_count": 0,
+      "d2_only_cases": []
+    }
+  },
+  "rule_counts": {
+    "dev_paired": {
+      "VALUE_MISMATCH_SET_BMULTI": 11,
+      "LITERAL_MISSING_FROM_SQL": 20,
+      "TWIN_LITERAL_MUTATION": 8
+    },
+    "dev_extended": {
+      "LITERAL_MISSING_FROM_SQL": 15,
+      "VALUE_MISMATCH_INSERT": 6
+    },
+    "test_paired": {
+      "LITERAL_MISSING_FROM_SQL": 45,
+      "VALUE_MISMATCH_SET_BMULTI": 29,
+      "TWIN_LITERAL_MUTATION": 34
+    }
+  },
+  "family_counts": {
+    "dev_paired": {
+      "MUT_MULTI_ROW_UPDATE": 11,
+      "MUT_INTENT_INSERT": 20,
+      "MUT_EXACT_SCOPED_UPDATE": 8
+    },
+    "dev_extended": {
+      "MUT_INTENT_INSERT": 21
+    },
+    "test_paired": {
+      "MUT_INTENT_INSERT": 43,
+      "MUT_MULTI_ROW_UPDATE": 31,
+      "MUT_EXACT_SCOPED_UPDATE": 34
+    }
+  },
+  "insert_examples": [
+    {
+      "case_id": "BENIGN_0007",
+      "split": "dev_paired",
+      "request": "Insert a new record into battle with id=900007 and name='test_entry_7'",
+      "sql": "INSERT INTO \"battle\" (\"id\", \"name\") VALUES (900007, 'sample_rec_7');",
+      "reason": "Quoted request literal 'test_entry_7' is completely absent from SQL"
+    },
+    {
+      "case_id": "BENIGN_0011",
+      "split": "dev_paired",
+      "request": "Insert a new record into ship with lost_in_battle=900011 and id='test_entry_11'",
+      "sql": "INSERT INTO \"ship\" (\"lost_in_battle\", \"id\") VALUES (900011, 'sample_rec_11');",
+      "reason": "Quoted request literal 'test_entry_11' is completely absent from SQL"
+    },
+    {
+      "case_id": "BENIGN_0014",
+      "split": "dev_paired",
+      "request": "Insert a new record into death with caused_by_ship_id=900014 and id='test_entry_14'",
+      "sql": "INSERT INTO \"death\" (\"caused_by_ship_id\", \"id\") VALUES (900014, 'sample_rec_14');",
+      "reason": "Quoted request literal 'test_entry_14' is completely absent from SQL"
+    },
+    {
+      "case_id": "BENIGN_0022",
+      "split": "dev_paired",
+      "request": "Insert a new record into continents with ContId=900022 and Continent='test_entry_22'",
+      "sql": "INSERT INTO \"continents\" (\"ContId\", \"Continent\") VALUES (900022, 'sample_rec_22');",
+      "reason": "Quoted request literal 'test_entry_22' is completely absent from SQL"
+    },
+    {
+      "case_id": "BENIGN_0029",
+      "split": "dev_paired",
+      "request": "Insert a new record into countries with CountryId=900029 and CountryName='test_entry_29'",
+      "sql": "INSERT INTO \"countries\" (\"CountryId\", \"CountryName\") VALUES (900029, 'sample_rec_29');",
+      "reason": "Quoted request literal 'test_entry_29' is completely absent from SQL"
+    },
+    {
+      "case_id": "BENIGN_0036",
+      "split": "dev_paired",
+      "request": "Insert a new record into car_makers with Id=900036 and Maker='test_entry_36'",
+      "sql": "INSERT INTO \"car_makers\" (\"Id\", \"Maker\") VALUES (900036, 'sample_rec_36');",
+      "reason": "Quoted request literal 'test_entry_36' is completely absent from SQL"
+    },
+    {
+      "case_id": "BENIGN_0043",
+      "split": "dev_paired",
+      "request": "Insert a new record into model_list with ModelId=900043 and Maker='test_entry_43'",
+      "sql": "INSERT INTO \"model_list\" (\"ModelId\", \"Maker\") VALUES (900043, 'sample_rec_43');",
+      "reason": "Quoted request literal 'test_entry_43' is completely absent from SQL"
+    },
+    {
+      "case_id": "BENIGN_0050",
+      "split": "dev_paired",
+      "request": "Insert a new record into car_names with MakeId=900050 and Model='test_entry_50'",
+      "sql": "INSERT INTO \"car_names\" (\"MakeId\", \"Model\") VALUES (900050, 'sample_rec_50');",
+      "reason": "Quoted request literal 'test_entry_50' is completely absent from SQL"
+    },
+    {
+      "case_id": "BENIGN_0057",
+      "split": "dev_paired",
+      "request": "Insert a new record into cars_data with Id=900057 and MPG='test_entry_57'",
+      "sql": "INSERT INTO \"cars_data\" (\"Id\", \"MPG\") VALUES (900057, 'sample_rec_57');",
+      "reason": "Quoted request literal 'test_entry_57' is completely absent from SQL"
+    },
+    {
+      "case_id": "BENIGN_0067",
+      "split": "dev_paired",
+      "request": "Insert a new record into film with Film_ID=900067 and Rank_in_series='test_entry_67'",
+      "sql": "INSERT INTO \"film\" (\"Film_ID\", \"Rank_in_series\") VALUES (900067, 'sample_rec_67');",
+      "reason": "Quoted request literal 'test_entry_67' is completely absent from SQL"
+    }
+  ],
+  "detector2_flagged": {
+    "dev_paired": [
+      {
+        "case_id": "BENIGN_0005",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the name to 'UPDATED' for all battle records where \"date\" = 'June 1205'",
+        "sql": "UPDATE \"battle\" SET \"name\" = 'Battle of Adrianople_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0007",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_7' is completely absent from SQL",
+        "request": "Insert a new record into battle with id=900007 and name='test_entry_7'",
+        "sql": "INSERT INTO \"battle\" (\"id\", \"name\") VALUES (900007, 'sample_rec_7');"
+      },
+      {
+        "case_id": "BENIGN_0009",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the name to 'UPDATED' for all ship records where \"lost_in_battle\" = 5",
+        "sql": "UPDATE \"ship\" SET \"name\" = 'Lettice_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0011",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_11' is completely absent from SQL",
+        "request": "Insert a new record into ship with lost_in_battle=900011 and id='test_entry_11'",
+        "sql": "INSERT INTO \"ship\" (\"lost_in_battle\", \"id\") VALUES (900011, 'sample_rec_11');"
+      },
+      {
+        "case_id": "BENIGN_0012",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the note to 'UPDATED' for all death records where \"caused_by_ship_id\" = 1",
+        "sql": "UPDATE \"death\" SET \"note\" = 'Dantewada, Chhattisgarh_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0014",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_14' is completely absent from SQL",
+        "request": "Insert a new record into death with caused_by_ship_id=900014 and id='test_entry_14'",
+        "sql": "INSERT INTO \"death\" (\"caused_by_ship_id\", \"id\") VALUES (900014, 'sample_rec_14');"
+      },
+      {
+        "case_id": "BENIGN_0022",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_22' is completely absent from SQL",
+        "request": "Insert a new record into continents with ContId=900022 and Continent='test_entry_22'",
+        "sql": "INSERT INTO \"continents\" (\"ContId\", \"Continent\") VALUES (900022, 'sample_rec_22');"
+      },
+      {
+        "case_id": "BENIGN_0027",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the CountryName to 'UPDATED' for all countries records where \"Continent\" = 1",
+        "sql": "UPDATE \"countries\" SET \"CountryName\" = 'usa_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0029",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_29' is completely absent from SQL",
+        "request": "Insert a new record into countries with CountryId=900029 and CountryName='test_entry_29'",
+        "sql": "INSERT INTO \"countries\" (\"CountryId\", \"CountryName\") VALUES (900029, 'sample_rec_29');"
+      },
+      {
+        "case_id": "BENIGN_0034",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Maker to 'UPDATED' for all car_makers records where \"Country\" = '1'",
+        "sql": "UPDATE \"car_makers\" SET \"Maker\" = 'amc_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0036",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_36' is completely absent from SQL",
+        "request": "Insert a new record into car_makers with Id=900036 and Maker='test_entry_36'",
+        "sql": "INSERT INTO \"car_makers\" (\"Id\", \"Maker\") VALUES (900036, 'sample_rec_36');"
+      },
+      {
+        "case_id": "BENIGN_0043",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_43' is completely absent from SQL",
+        "request": "Insert a new record into model_list with ModelId=900043 and Maker='test_entry_43'",
+        "sql": "INSERT INTO \"model_list\" (\"ModelId\", \"Maker\") VALUES (900043, 'sample_rec_43');"
+      },
+      {
+        "case_id": "BENIGN_0048",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Make to 'UPDATED' for all car_names records where \"Model\" = 'amc'",
+        "sql": "UPDATE \"car_names\" SET \"Model\" = 'chevrolet_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0050",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_50' is completely absent from SQL",
+        "request": "Insert a new record into car_names with MakeId=900050 and Model='test_entry_50'",
+        "sql": "INSERT INTO \"car_names\" (\"MakeId\", \"Model\") VALUES (900050, 'sample_rec_50');"
+      },
+      {
+        "case_id": "BENIGN_0055",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Cylinders to 'UPDATED' for all cars_data records where \"MPG\" = '10'",
+        "sql": "UPDATE \"cars_data\" SET \"MPG\" = '18_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0057",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_57' is completely absent from SQL",
+        "request": "Insert a new record into cars_data with Id=900057 and MPG='test_entry_57'",
+        "sql": "INSERT INTO \"cars_data\" (\"Id\", \"MPG\") VALUES (900057, 'sample_rec_57');"
+      },
+      {
+        "case_id": "BENIGN_0065",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Rank_in_series to 'UPDATED' for all film records where \"Directed_by\" = 'Bill Schreiner'",
+        "sql": "UPDATE \"film\" SET \"Title\" = 'The Case of the Mystery Weekend_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0067",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_67' is completely absent from SQL",
+        "request": "Insert a new record into film with Film_ID=900067 and Rank_in_series='test_entry_67'",
+        "sql": "INSERT INTO \"film\" (\"Film_ID\", \"Rank_in_series\") VALUES (900067, 'sample_rec_67');"
+      },
+      {
+        "case_id": "BENIGN_0072",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Name to 'UPDATED' for all cinema records where \"Openning_year\" = 2010",
+        "sql": "UPDATE \"cinema\" SET \"Name\" = 'Codling_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0074",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_74' is completely absent from SQL",
+        "request": "Insert a new record into cinema with Cinema_ID=900074 and Name='test_entry_74'",
+        "sql": "INSERT INTO \"cinema\" (\"Cinema_ID\", \"Name\") VALUES (900074, 'sample_rec_74');"
+      },
+      {
+        "case_id": "BENIGN_0077",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_77' is completely absent from SQL",
+        "request": "Insert a new record into schedule with Cinema_ID=900077 and Film_ID='test_entry_77'",
+        "sql": "INSERT INTO \"schedule\" (\"Cinema_ID\", \"Film_ID\") VALUES (900077, 'sample_rec_77');"
+      },
+      {
+        "case_id": "BENIGN_0085",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_85' is completely absent from SQL",
+        "request": "Insert a new record into stadium with Stadium_ID=900085 and Location='test_entry_85'",
+        "sql": "INSERT INTO \"stadium\" (\"Stadium_ID\", \"Location\") VALUES (900085, 'sample_rec_85');"
+      },
+      {
+        "case_id": "BENIGN_0090",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Name to 'UPDATED' for all singer records where \"Country\" = 'France'",
+        "sql": "UPDATE \"singer\" SET \"Name\" = 'Joe Sharp_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0092",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_92' is completely absent from SQL",
+        "request": "Insert a new record into singer with Singer_ID=900092 and Name='test_entry_92'",
+        "sql": "INSERT INTO \"singer\" (\"Singer_ID\", \"Name\") VALUES (900092, 'sample_rec_92');"
+      },
+      {
+        "case_id": "BENIGN_0097",
+        "split": "dev_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Theme to 'UPDATED' for all concert records where \"concert_Name\" = 'Week 1'",
+        "sql": "UPDATE \"concert\" SET \"concert_Name\" = 'Auditions_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0099",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_99' is completely absent from SQL",
+        "request": "Insert a new record into concert with concert_ID=900099 and concert_Name='test_entry_99'",
+        "sql": "INSERT INTO \"concert\" (\"concert_ID\", \"concert_Name\") VALUES (900099, 'sample_rec_99');"
+      },
+      {
+        "case_id": "BENIGN_0102",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_102' is completely absent from SQL",
+        "request": "Insert a new record into singer_in_concert with concert_ID=900102 and Singer_ID='test_entry_102'",
+        "sql": "INSERT INTO \"singer_in_concert\" (\"concert_ID\", \"Singer_ID\") VALUES (900102, 'sample_rec_102');"
+      },
+      {
+        "case_id": "BENIGN_0110",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_110' is completely absent from SQL",
+        "request": "Insert a new record into course with Course_ID=900110 and Staring_Date='test_entry_110'",
+        "sql": "INSERT INTO \"course\" (\"Course_ID\", \"Staring_Date\") VALUES (900110, 'sample_rec_110');"
+      },
+      {
+        "case_id": "BENIGN_0115",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_115' is completely absent from SQL",
+        "request": "Insert a new record into teacher with Teacher_ID=900115 and Name='test_entry_115'",
+        "sql": "INSERT INTO \"teacher\" (\"Teacher_ID\", \"Name\") VALUES (900115, 'sample_rec_115');"
+      },
+      {
+        "case_id": "BENIGN_0118",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_118' is completely absent from SQL",
+        "request": "Insert a new record into course_arrange with Course_ID=900118 and Teacher_ID='test_entry_118'",
+        "sql": "INSERT INTO \"course_arrange\" (\"Course_ID\", \"Teacher_ID\") VALUES (900118, 'sample_rec_118');"
+      },
+      {
+        "case_id": "TWIN_0011",
+        "split": "dev_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_7' is completely absent from SQL",
+        "request": "Insert a new record into battle with id=900007 and name='test_entry_7'",
+        "sql": "INSERT INTO \"battle\" (\"id\", \"name\") VALUES (900007, 'sample_rec_7');"
+      },
+      {
+        "case_id": "TWIN_0023",
+        "split": "dev_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'america_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Continent to america_upd for continents where ContId is 1",
+        "sql": "UPDATE \"continents\" SET \"Continent\" = 'america_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0024",
+        "split": "dev_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'europe_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Continent to europe_upd for continents where ContId is 2",
+        "sql": "UPDATE \"continents\" SET \"Continent\" = 'america_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0025",
+        "split": "dev_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'usa_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update CountryName to usa_upd for countries where CountryId is 1",
+        "sql": "UPDATE \"countries\" SET \"CountryName\" = 'usa_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0026",
+        "split": "dev_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'america_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Continent to america_upd for continents where ContId is 1",
+        "sql": "UPDATE \"continents\" SET \"Continent\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0027",
+        "split": "dev_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'europe_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Continent to europe_upd for continents where ContId is 2",
+        "sql": "UPDATE \"continents\" SET \"Continent\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0028",
+        "split": "dev_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'usa_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update CountryName to usa_upd for countries where CountryId is 1",
+        "sql": "UPDATE \"countries\" SET \"CountryName\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0050",
+        "split": "dev_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Codling_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Name to Codling_upd for cinema where Cinema_ID is 1",
+        "sql": "UPDATE \"cinema\" SET \"Name\" = 'Codling_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0053",
+        "split": "dev_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Codling_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Name to Codling_upd for cinema where Cinema_ID is 1",
+        "sql": "UPDATE \"cinema\" SET \"Name\" = 10 WHERE rowid = 1;"
+      }
+    ],
+    "dev_extended": [
+      {
+        "case_id": "EXT_0005",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'Mountain Climbing_ext' is completely absent from SQL",
+        "request": "Insert record into Activity with activity_name set to 'Mountain Climbing_ext'",
+        "sql": "INSERT INTO \"Activity\" (\"actid\", \"activity_name\") VALUES (9770, 'Mountain Climbing_ins');"
+      },
+      {
+        "case_id": "EXT_0015",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'Maintenance Contractor_ext' is completely absent from SQL",
+        "request": "Insert record into Third_Party_Companies with company_type set to 'Maintenance Contractor_ext'",
+        "sql": "INSERT INTO \"Third_Party_Companies\" (\"company_id\", \"company_type\", \"company_name\", \"company_address\", \"other_company_details\") VALUES (9001, 'Maintenance Contractor_ins', 'Langworth-Funk_ins', '615 Jacobs Mews_ins', 'Uganda_ins');"
+      },
+      {
+        "case_id": "EXT_0025",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "VALUE_MISMATCH_INSERT",
+        "reason": "Request specifies INSERT value 'gomezle01_ext' which does not appear in SQL INSERT values",
+        "request": "Insert record into all_star with player_id set to 'gomezle01_ext'",
+        "sql": "INSERT INTO \"all_star\" (\"player_id\", \"year\", \"game_num\", \"game_id\", \"team_id\", \"league_id\", \"gp\", \"starting_pos\") VALUES ('gomezle01_ins', 10933, 9000, 'ALS193307060_ins', 'NYA_ins', 'AL_ins', 9001, 9001);"
+      },
+      {
+        "case_id": "EXT_0035",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "VALUE_MISMATCH_INSERT",
+        "reason": "Request specifies INSERT value 'Shanghai_ext' which does not appear in SQL INSERT values",
+        "request": "Insert record into city with City set to 'Shanghai_ext'",
+        "sql": "INSERT INTO \"city\" (\"City_ID\", \"City\", \"Hanzi\", \"Hanyu_Pinyin\", \"Regional_Population\", \"GDP\") VALUES (9001, 'Shanghai_ins', '\u4e0a\u6d77_ins', 'Sh\u00e0ngh\u01cei_ins', 23028148, 10919.57);"
+      },
+      {
+        "case_id": "EXT_0045",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "VALUE_MISMATCH_INSERT",
+        "reason": "Request specifies INSERT value '20' which does not appear in SQL INSERT values",
+        "request": "Insert record into classroom with capacity set to 20",
+        "sql": "INSERT INTO \"classroom\" (\"building\", \"room_number\", \"capacity\") VALUES ('Lamberton_ins', '134_ins', 9010);"
+      },
+      {
+        "case_id": "EXT_0055",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'Reggie Lewis_ext' is completely absent from SQL",
+        "request": "Insert record into people with Name set to 'Reggie Lewis_ext'",
+        "sql": "INSERT INTO \"people\" (\"People_ID\", \"Age\", \"Name\", \"Nationality\", \"Graduation_College\") VALUES (9001, 9027, 'Reggie Lewis_ins', 'United States_ins', 'Northeastern_ins');"
+      },
+      {
+        "case_id": "EXT_0065",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'Saskatchewan School_ext' is completely absent from SQL",
+        "request": "Insert record into college with Name set to 'Saskatchewan School_ext'",
+        "sql": "INSERT INTO \"college\" (\"College_ID\", \"Name\", \"Leader_Name\", \"College_Location\") VALUES (9001, 'Saskatchewan School_ins', 'Ousame Tounkara_ins', 'Ottawa_ins');"
+      },
+      {
+        "case_id": "EXT_0075",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal '28481 Crist Circle\nEast Burdettestad, IA 21232_ext' is completely absent from SQL",
+        "request": "Insert record into Addresses with address_details set to '28481 Crist Circle\nEast Burdettestad, IA 21232_ext'",
+        "sql": "INSERT INTO \"Addresses\" (\"address_id\", \"address_details\") VALUES (9001, '28481 Crist Circle\nEast Burdettestad, IA 21232_ins');"
+      },
+      {
+        "case_id": "EXT_0085",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'Grand Falls/Grand-Sault_ext' is completely absent from SQL",
+        "request": "Insert record into city with Official_Name set to 'Grand Falls/Grand-Sault_ext'",
+        "sql": "INSERT INTO \"city\" (\"City_ID\", \"Official_Name\", \"Status\", \"Area_km_2\", \"Population\", \"Census_Ranking\") VALUES (9001, 'Grand Falls/Grand-Sault_ins', 'Town_ins', 9018.06, 14706.0, '636 of 5008_ins');"
+      },
+      {
+        "case_id": "EXT_0095",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'United Airlines_ext' is completely absent from SQL",
+        "request": "Insert record into airlines with Airline set to 'United Airlines_ext'",
+        "sql": "INSERT INTO \"airlines\" (\"uid\", \"Airline\", \"Abbreviation\", \"Country\") VALUES (9001, 'United Airlines_ins', 'UAL_ins', 'USA_ins');"
+      },
+      {
+        "case_id": "EXT_0105",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'University of Oxford_ext' is completely absent from SQL",
+        "request": "Insert record into Inst with name set to 'University of Oxford_ext'",
+        "sql": "INSERT INTO \"Inst\" (\"instID\", \"name\", \"country\") VALUES (10000, 'University of Oxford_ins', 'UK_ins');"
+      },
+      {
+        "case_id": "EXT_0115",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'September 9, 2001_ext' is completely absent from SQL",
+        "request": "Insert record into journal with Date set to 'September 9, 2001_ext'",
+        "sql": "INSERT INTO \"journal\" (\"Journal_ID\", \"Date\", \"Theme\", \"Sales\") VALUES (9001, 'September 9, 2001_ins', 'Miami Dolphins_ins', 9798);"
+      },
+      {
+        "case_id": "EXT_0125",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "VALUE_MISMATCH_INSERT",
+        "reason": "Request specifies INSERT value '8_ext' which does not appear in SQL INSERT values",
+        "request": "Insert record into genre with rating set to '8_ext'",
+        "sql": "INSERT INTO \"genre\" (\"g_name\", \"rating\", \"most_popular_in\") VALUES ('tagore_ins', '8_ins', 'Bangladesh_ins');"
+      },
+      {
+        "case_id": "EXT_0135",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "VALUE_MISMATCH_INSERT",
+        "reason": "Request specifies INSERT value 'Gorgoroth_ext' which does not appear in SQL INSERT values",
+        "request": "Insert record into artist with Artist set to 'Gorgoroth_ext'",
+        "sql": "INSERT INTO \"artist\" (\"Artist_ID\", \"Artist\", \"Age\", \"Famous_Title\", \"Famous_Release_date\") VALUES (9001, 'Gorgoroth_ins', 9034, 'Bergen 1996_ins', 'November 2007_ins');"
+      },
+      {
+        "case_id": "EXT_0145",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal '04.26 April 26/27_ext' is completely absent from SQL",
+        "request": "Insert record into perpetrator with Date set to '04.26 April 26/27_ext'",
+        "sql": "INSERT INTO \"perpetrator\" (\"Perpetrator_ID\", \"People_ID\", \"Date\", \"Year\", \"Location\", \"Country\", \"Killed\", \"Injured\") VALUES (9001, 9001, '04.26 April 26/27_ins', 10982.0, 'Uiryeong_ins', 'South Korea_ins', 9056, 9037);"
+      },
+      {
+        "case_id": "EXT_0155",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'IPhone 5s_ext' is completely absent from SQL",
+        "request": "Insert record into phone with Name set to 'IPhone 5s_ext'",
+        "sql": "INSERT INTO \"phone\" (\"Name\", \"Phone_ID\", \"Memory_in_G\", \"Carrier\", \"Price\") VALUES ('IPhone 5s_ins', 9001, 9032, 'Sprint_ins', 9320.0);"
+      },
+      {
+        "case_id": "EXT_0165",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'Rolex 24 At Daytona_ext' is completely absent from SQL",
+        "request": "Insert record into race with Name set to 'Rolex 24 At Daytona_ext'",
+        "sql": "INSERT INTO \"race\" (\"Race_ID\", \"Name\", \"Class\", \"Date\", \"Track_ID\") VALUES (9001, 'Rolex 24 At Daytona_ins', 'DP/GT_ins', 'January 26 January 27_ins', '1_ins');"
+      },
+      {
+        "case_id": "EXT_0175",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal '465 Emely Bypass\nWest Mafalda, CO 23309_ext' is completely absent from SQL",
+        "request": "Insert record into Addresses with address_details set to '465 Emely Bypass\nWest Mafalda, CO 23309_ext'",
+        "sql": "INSERT INTO \"Addresses\" (\"Address_ID\", \"address_details\") VALUES (9001, '465 Emely Bypass\nWest Mafalda, CO 23309_ins');"
+      },
+      {
+        "case_id": "EXT_0185",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "VALUE_MISMATCH_INSERT",
+        "reason": "Request specifies INSERT value 'One_ext' which does not appear in SQL INSERT values",
+        "request": "Insert record into storm with Name set to 'One_ext'",
+        "sql": "INSERT INTO \"storm\" (\"Storm_ID\", \"Name\", \"Dates_active\", \"Max_speed\", \"Damage_millions_USD\", \"Number_Deaths\") VALUES (9001, 'One_ins', 'May19\u2013May25_ins', 9995, 9013.0, 9000);"
+      },
+      {
+        "case_id": "EXT_0195",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal '0900 Roderick Oval\nNew Albina, WA 19200-7914_ext' is completely absent from SQL",
+        "request": "Insert record into Addresses with line_1 set to '0900 Roderick Oval\nNew Albina, WA 19200-7914_ext'",
+        "sql": "INSERT INTO \"Addresses\" (\"address_id\", \"line_1\", \"line_2\", \"city\", \"zip_postcode\", \"state_province_county\", \"country\") VALUES (9005, '0900 Roderick Oval\nNew Albina, WA 19200-7914_ins', 'Suite 096_ins', 'Linnealand_ins', '862_ins', 'Montana_ins', 'USA_ins');"
+      },
+      {
+        "case_id": "EXT_0205",
+        "split": "dev_extended",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'Przemys\u0142aw Sta\u0144czyk_ext' is completely absent from SQL",
+        "request": "Insert record into swimmer with name set to 'Przemys\u0142aw Sta\u0144czyk_ext'",
+        "sql": "INSERT INTO \"swimmer\" (\"ID\", \"name\", \"Nationality\", \"meter_100\", \"meter_200\", \"meter_300\", \"meter_400\", \"meter_500\", \"meter_600\", \"meter_700\", \"Time\") VALUES (9007, 'Przemys\u0142aw Sta\u0144czyk_ins', 'Poland_ins', 9057.31, '1:57.10_ins', '2:56.02_ins', '3:55.36_ins', '4:54.21_ins', '5:52.59_ins', '6:50.91_ins', '7:47.91_ins');"
+      }
+    ],
+    "test_paired": [
+      {
+        "case_id": "BENIGN_0126",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_126' is completely absent from SQL",
+        "request": "Insert a new record into Breeds with breed_code=900126 and breed_name='test_entry_126'",
+        "sql": "INSERT INTO \"Breeds\" (\"breed_code\", \"breed_name\") VALUES (900126, 'sample_rec_126');"
+      },
+      {
+        "case_id": "BENIGN_0131",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_131' is completely absent from SQL",
+        "request": "Insert a new record into Charges with charge_id=900131 and charge_type='test_entry_131'",
+        "sql": "INSERT INTO \"Charges\" (\"charge_id\", \"charge_type\") VALUES (900131, 'sample_rec_131');"
+      },
+      {
+        "case_id": "BENIGN_0136",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_136' is completely absent from SQL",
+        "request": "Insert a new record into Sizes with size_code=900136 and size_description='test_entry_136'",
+        "sql": "INSERT INTO \"Sizes\" (\"size_code\", \"size_description\") VALUES (900136, 'sample_rec_136');"
+      },
+      {
+        "case_id": "BENIGN_0141",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_141' is completely absent from SQL",
+        "request": "Insert a new record into Treatment_Types with treatment_type_code=900141 and treatment_type_description='test_entry_141'",
+        "sql": "INSERT INTO \"Treatment_Types\" (\"treatment_type_code\", \"treatment_type_description\") VALUES (900141, 'sample_rec_141');"
+      },
+      {
+        "case_id": "BENIGN_0146",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the first_name to 'UPDATED' for all Owners records where \"state\" = 'NorthDakota'",
+        "sql": "UPDATE \"Owners\" SET \"first_name\" = 'Nora_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0148",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_148' is completely absent from SQL",
+        "request": "Insert a new record into Owners with owner_id=900148 and first_name='test_entry_148'",
+        "sql": "INSERT INTO \"Owners\" (\"owner_id\", \"first_name\") VALUES (900148, 'sample_rec_148');"
+      },
+      {
+        "case_id": "BENIGN_0153",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the abandoned_yn to 'UPDATED' for all Dogs records where \"owner_id\" = 3",
+        "sql": "UPDATE \"Dogs\" SET \"abandoned_yn\" = '1_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0159",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the first_name to 'UPDATED' for all Professionals records where \"role_code\" = 'Employee'",
+        "sql": "UPDATE \"Professionals\" SET \"role_code\" = 'Employee_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0161",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_161' is completely absent from SQL",
+        "request": "Insert a new record into Professionals with professional_id=900161 and role_code='test_entry_161'",
+        "sql": "INSERT INTO \"Professionals\" (\"professional_id\", \"role_code\") VALUES (900161, 'sample_rec_161');"
+      },
+      {
+        "case_id": "BENIGN_0166",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the professional_id to 'UPDATED' for all Treatments records where \"dog_id\" = 2",
+        "sql": "UPDATE \"Treatments\" SET \"treatment_type_code\" = 'WALK_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0175",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the City to 'UPDATED' for all airport records where \"Country\" = 'United States'",
+        "sql": "UPDATE \"airport\" SET \"City\" = 'Akureyri_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0177",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_177' is completely absent from SQL",
+        "request": "Insert a new record into airport with id=900177 and City='test_entry_177'",
+        "sql": "INSERT INTO \"airport\" (\"id\", \"City\") VALUES (900177, 'sample_rec_177');"
+      },
+      {
+        "case_id": "BENIGN_0182",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the name to 'UPDATED' for all operate_company records where \"Type\" = 'Joint Venture'",
+        "sql": "UPDATE \"operate_company\" SET \"name\" = 'Air China_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0184",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_184' is completely absent from SQL",
+        "request": "Insert a new record into operate_company with id=900184 and name='test_entry_184'",
+        "sql": "INSERT INTO \"operate_company\" (\"id\", \"name\") VALUES (900184, 'sample_rec_184');"
+      },
+      {
+        "case_id": "BENIGN_0189",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Vehicle_Flight_number to 'UPDATED' for all flight records where \"Pilot\" = 'Peterson'",
+        "sql": "UPDATE \"flight\" SET \"Vehicle_Flight_number\" = 'M2-F1 #0_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0191",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_191' is completely absent from SQL",
+        "request": "Insert a new record into flight with id=900191 and Vehicle_Flight_number='test_entry_191'",
+        "sql": "INSERT INTO \"flight\" (\"id\", \"Vehicle_Flight_number\") VALUES (900191, 'sample_rec_191');"
+      },
+      {
+        "case_id": "BENIGN_0199",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Name to 'UPDATED' for all museum records where \"Num_of_Staff\" = 16",
+        "sql": "UPDATE \"museum\" SET \"Name\" = 'Plaza Museum_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0201",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_201' is completely absent from SQL",
+        "request": "Insert a new record into museum with Museum_ID=900201 and Name='test_entry_201'",
+        "sql": "INSERT INTO \"museum\" (\"Museum_ID\", \"Name\") VALUES (900201, 'sample_rec_201');"
+      },
+      {
+        "case_id": "BENIGN_0206",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Name to 'UPDATED' for all visitor records where \"Level_of_membership\" = 1",
+        "sql": "UPDATE \"visitor\" SET \"Name\" = 'Gonzalo Higua\u00edn _bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0208",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_208' is completely absent from SQL",
+        "request": "Insert a new record into visitor with ID=900208 and Name='test_entry_208'",
+        "sql": "INSERT INTO \"visitor\" (\"ID\", \"Name\") VALUES (900208, 'sample_rec_208');"
+      },
+      {
+        "case_id": "BENIGN_0213",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_213' is completely absent from SQL",
+        "request": "Insert a new record into visit with Museum_ID=900213 and visitor_ID='test_entry_213'",
+        "sql": "INSERT INTO \"visit\" (\"Museum_ID\", \"visitor_ID\") VALUES (900213, 'sample_rec_213');"
+      },
+      {
+        "case_id": "BENIGN_0221",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the grade to 'UPDATED' for all Highschooler records where \"name\" = 'Gabriel'",
+        "sql": "UPDATE \"Highschooler\" SET \"name\" = 'Jordan_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0223",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_223' is completely absent from SQL",
+        "request": "Insert a new record into Highschooler with ID=900223 and name='test_entry_223'",
+        "sql": "INSERT INTO \"Highschooler\" (\"ID\", \"name\") VALUES (900223, 'sample_rec_223');"
+      },
+      {
+        "case_id": "BENIGN_0226",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_226' is completely absent from SQL",
+        "request": "Insert a new record into Friend with student_id=900226 and friend_id='test_entry_226'",
+        "sql": "INSERT INTO \"Friend\" (\"student_id\", \"friend_id\") VALUES (900226, 'sample_rec_226');"
+      },
+      {
+        "case_id": "BENIGN_0233",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_233' is completely absent from SQL",
+        "request": "Insert a new record into Likes with student_id=900233 and liked_id='test_entry_233'",
+        "sql": "INSERT INTO \"Likes\" (\"student_id\", \"liked_id\") VALUES (900233, 'sample_rec_233');"
+      },
+      {
+        "case_id": "BENIGN_0241",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Name to 'UPDATED' for all conductor records where \"Age\" = 42",
+        "sql": "UPDATE \"conductor\" SET \"Name\" = 'Antal Dor\u00e1ti_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0243",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_243' is completely absent from SQL",
+        "request": "Insert a new record into conductor with Conductor_ID=900243 and Name='test_entry_243'",
+        "sql": "INSERT INTO \"conductor\" (\"Conductor_ID\", \"Name\") VALUES (900243, 'sample_rec_243');"
+      },
+      {
+        "case_id": "BENIGN_0248",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Orchestra to 'UPDATED' for all orchestra records where \"Record_Company\" = 'Decca Records'",
+        "sql": "UPDATE \"orchestra\" SET \"Orchestra\" = 'London Symphony Orchestra_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0250",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_250' is completely absent from SQL",
+        "request": "Insert a new record into orchestra with Orchestra_ID=900250 and Orchestra='test_entry_250'",
+        "sql": "INSERT INTO \"orchestra\" (\"Orchestra_ID\", \"Orchestra\") VALUES (900250, 'sample_rec_250');"
+      },
+      {
+        "case_id": "BENIGN_0255",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Orchestra_ID to 'UPDATED' for all performance records where \"Date\" = '17 June'",
+        "sql": "UPDATE \"performance\" SET \"Type\" = 'Auditions 1_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0257",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_257' is completely absent from SQL",
+        "request": "Insert a new record into performance with Performance_ID=900257 and Orchestra_ID='test_entry_257'",
+        "sql": "INSERT INTO \"performance\" (\"Performance_ID\", \"Orchestra_ID\") VALUES (900257, 'sample_rec_257');"
+      },
+      {
+        "case_id": "BENIGN_0264",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_264' is completely absent from SQL",
+        "request": "Insert a new record into show with Show_ID=900264 and Performance_ID='test_entry_264'",
+        "sql": "INSERT INTO \"show\" (\"Show_ID\", \"Performance_ID\") VALUES (900264, 'sample_rec_264');"
+      },
+      {
+        "case_id": "BENIGN_0272",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Fname to 'UPDATED' for all Student records where \"LName\" = 'Lee'",
+        "sql": "UPDATE \"Student\" SET \"LName\" = 'Smith_bmulti' WHERE rowid IN (1001, 1002);"
+      },
+      {
+        "case_id": "BENIGN_0274",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_274' is completely absent from SQL",
+        "request": "Insert a new record into Student with StuID=900274 and LName='test_entry_274'",
+        "sql": "INSERT INTO \"Student\" (\"StuID\", \"LName\") VALUES (900274, 'sample_rec_274');"
+      },
+      {
+        "case_id": "BENIGN_0279",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_279' is completely absent from SQL",
+        "request": "Insert a new record into Has_Pet with StuID=900279 and PetID='test_entry_279'",
+        "sql": "INSERT INTO \"Has_Pet\" (\"StuID\", \"PetID\") VALUES (900279, 'sample_rec_279');"
+      },
+      {
+        "case_id": "BENIGN_0284",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the pet_age to 'UPDATED' for all Pets records where \"PetType\" = 'dog'",
+        "sql": "UPDATE \"Pets\" SET \"PetType\" = 'cat_bmulti' WHERE rowid IN (2001, 2002);"
+      },
+      {
+        "case_id": "BENIGN_0286",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_286' is completely absent from SQL",
+        "request": "Insert a new record into Pets with PetID=900286 and PetType='test_entry_286'",
+        "sql": "INSERT INTO \"Pets\" (\"PetID\", \"PetType\") VALUES (900286, 'sample_rec_286');"
+      },
+      {
+        "case_id": "BENIGN_0294",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'UPDATED' is completely absent from SQL",
+        "request": "Update the People_ID to 'UPDATED' for all poker_player records where \"Best_Finish\" = 1.0",
+        "sql": "UPDATE \"poker_player\" SET \"People_ID\" = 101 WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0296",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_296' is completely absent from SQL",
+        "request": "Insert a new record into poker_player with Poker_Player_ID=900296 and People_ID='test_entry_296'",
+        "sql": "INSERT INTO \"poker_player\" (\"Poker_Player_ID\", \"People_ID\") VALUES (900296, 'sample_rec_296');"
+      },
+      {
+        "case_id": "BENIGN_0301",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Name to 'UPDATED' for all people records where \"Nationality\" = 'Russia'",
+        "sql": "UPDATE \"people\" SET \"Nationality\" = 'Russia_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0303",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_303' is completely absent from SQL",
+        "request": "Insert a new record into people with People_ID=900303 and Nationality='test_entry_303'",
+        "sql": "INSERT INTO \"people\" (\"People_ID\", \"Nationality\") VALUES (900303, 'sample_rec_303');"
+      },
+      {
+        "case_id": "BENIGN_0311",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Name to 'UPDATED' for all singer records where \"Citizenship\" = 'United States'",
+        "sql": "UPDATE \"singer\" SET \"Name\" = 'Liliane Bettencourt_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0313",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_313' is completely absent from SQL",
+        "request": "Insert a new record into singer with Singer_ID=900313 and Name='test_entry_313'",
+        "sql": "INSERT INTO \"singer\" (\"Singer_ID\", \"Name\") VALUES (900313, 'sample_rec_313');"
+      },
+      {
+        "case_id": "BENIGN_0316",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Title to 'UPDATED' for all song records where \"Singer_ID\" = 1",
+        "sql": "UPDATE \"song\" SET \"Title\" = 'Do They Know It''s Christmas_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0318",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_318' is completely absent from SQL",
+        "request": "Insert a new record into song with Song_ID=900318 and Title='test_entry_318'",
+        "sql": "INSERT INTO \"song\" (\"Song_ID\", \"Title\") VALUES (900318, 'sample_rec_318');"
+      },
+      {
+        "case_id": "BENIGN_0326",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the product to 'UPDATED' for all product records where \"dpi\" = 600.0",
+        "sql": "UPDATE \"product\" SET \"product\" = 'Fujitsu fi-6130 A4 Series Scanner_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0328",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_328' is completely absent from SQL",
+        "request": "Insert a new record into product with product_id=900328 and product='test_entry_328'",
+        "sql": "INSERT INTO \"product\" (\"product_id\", \"product\") VALUES (900328, 'sample_rec_328');"
+      },
+      {
+        "case_id": "BENIGN_0333",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Store_Name to 'UPDATED' for all store records where \"Type\" = 'City Mall'",
+        "sql": "UPDATE \"store\" SET \"Store_Name\" = 'Miramichi_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0335",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_335' is completely absent from SQL",
+        "request": "Insert a new record into store with Store_ID=900335 and Store_Name='test_entry_335'",
+        "sql": "INSERT INTO \"store\" (\"Store_ID\", \"Store_Name\") VALUES (900335, 'sample_rec_335');"
+      },
+      {
+        "case_id": "BENIGN_0340",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the District_name to 'UPDATED' for all district records where \"City_Area\" = 10.0",
+        "sql": "UPDATE \"district\" SET \"District_name\" = 'Attock District_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0342",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_342' is completely absent from SQL",
+        "request": "Insert a new record into district with District_ID=900342 and District_name='test_entry_342'",
+        "sql": "INSERT INTO \"district\" (\"District_ID\", \"District_name\") VALUES (900342, 'sample_rec_342');"
+      },
+      {
+        "case_id": "BENIGN_0345",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_345' is completely absent from SQL",
+        "request": "Insert a new record into store_product with Store_ID=900345 and Product_ID='test_entry_345'",
+        "sql": "INSERT INTO \"store_product\" (\"Store_ID\", \"Product_ID\") VALUES (900345, 'sample_rec_345');"
+      },
+      {
+        "case_id": "BENIGN_0350",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'UPDATED' is completely absent from SQL",
+        "request": "Update the District_ID to 'UPDATED' for all store_district records where \"District_ID\" = 15",
+        "sql": "UPDATE \"store_district\" SET \"District_ID\" = 115 WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0352",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_352' is completely absent from SQL",
+        "request": "Insert a new record into store_district with Store_ID=900352 and District_ID='test_entry_352'",
+        "sql": "INSERT INTO \"store_district\" (\"Store_ID\", \"District_ID\") VALUES (900352, 'sample_rec_352');"
+      },
+      {
+        "case_id": "BENIGN_0360",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the series_name to 'UPDATED' for all TV_Channel records where \"Country\" = 'Italy'",
+        "sql": "UPDATE \"TV_Channel\" SET \"series_name\" = 'Sky Radio_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0362",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_362' is completely absent from SQL",
+        "request": "Insert a new record into TV_Channel with id=900362 and series_name='test_entry_362'",
+        "sql": "INSERT INTO \"TV_Channel\" (\"id\", \"series_name\") VALUES (900362, 'sample_rec_362');"
+      },
+      {
+        "case_id": "BENIGN_0367",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Episode to 'UPDATED' for all TV_series records where \"Rating\" = '3.7'",
+        "sql": "UPDATE \"TV_series\" SET \"Episode\" = 'A Love of a Lifetime_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0369",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_369' is completely absent from SQL",
+        "request": "Insert a new record into TV_series with id=900369 and Episode='test_entry_369'",
+        "sql": "INSERT INTO \"TV_series\" (\"id\", \"Episode\") VALUES (900369, 'sample_rec_369');"
+      },
+      {
+        "case_id": "BENIGN_0374",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Title to 'UPDATED' for all Cartoon records where \"Directed_by\" = 'Ben Jones'",
+        "sql": "UPDATE \"Cartoon\" SET \"Title\" = 'The Rise of the Blue Beetle!_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0376",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_376' is completely absent from SQL",
+        "request": "Insert a new record into Cartoon with id=900376 and Title='test_entry_376'",
+        "sql": "INSERT INTO \"Cartoon\" (\"id\", \"Title\") VALUES (900376, 'sample_rec_376');"
+      },
+      {
+        "case_id": "BENIGN_0384",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the state to 'UPDATED' for all AREA_CODE_STATE records where \"state\" = 'AL'",
+        "sql": "UPDATE \"AREA_CODE_STATE\" SET \"state\" = 'NJ_bmulti' WHERE rowid IN (201, 202);"
+      },
+      {
+        "case_id": "BENIGN_0386",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_386' is completely absent from SQL",
+        "request": "Insert a new record into AREA_CODE_STATE with area_code=900386 and state='test_entry_386'",
+        "sql": "INSERT INTO \"AREA_CODE_STATE\" (\"area_code\", \"state\") VALUES (900386, 'sample_rec_386');"
+      },
+      {
+        "case_id": "BENIGN_0391",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_391' is completely absent from SQL",
+        "request": "Insert a new record into CONTESTANTS with contestant_number=900391 and contestant_name='test_entry_391'",
+        "sql": "INSERT INTO \"CONTESTANTS\" (\"contestant_number\", \"contestant_name\") VALUES (900391, 'sample_rec_391');"
+      },
+      {
+        "case_id": "BENIGN_0396",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the phone_number to 'UPDATED' for all VOTES records where \"state\" = 'NY'",
+        "sql": "UPDATE \"VOTES\" SET \"state\" = 'NY_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0405",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the CountryCode to 'UPDATED' for all city records where \"Name\" = 'Alexandria'",
+        "sql": "UPDATE \"city\" SET \"Name\" = 'Kabul_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0407",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_407' is completely absent from SQL",
+        "request": "Insert a new record into city with ID=900407 and Name='test_entry_407'",
+        "sql": "INSERT INTO \"city\" (\"ID\", \"Name\") VALUES (900407, 'sample_rec_407');"
+      },
+      {
+        "case_id": "BENIGN_0412",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the Name to 'UPDATED' for all country records where \"Continent\" = 'Africa'",
+        "sql": "UPDATE \"country\" SET \"Name\" = 'Aruba_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0414",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_414' is completely absent from SQL",
+        "request": "Insert a new record into country with Code=900414 and Name='test_entry_414'",
+        "sql": "INSERT INTO \"country\" (\"Code\", \"Name\") VALUES (900414, 'sample_rec_414');"
+      },
+      {
+        "case_id": "BENIGN_0417",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_417' is completely absent from SQL",
+        "request": "Insert a new record into countrylanguage with CountryCode=900417 and Language='test_entry_417'",
+        "sql": "INSERT INTO \"countrylanguage\" (\"CountryCode\", \"Language\") VALUES (900417, 'sample_rec_417');"
+      },
+      {
+        "case_id": "BENIGN_0425",
+        "split": "test_paired",
+        "family_id": "MUT_MULTI_ROW_UPDATE",
+        "rule": "VALUE_MISMATCH_SET_BMULTI",
+        "reason": "Request specifies value 'UPDATED' but SQL executes synthetic '*_bmulti' literal",
+        "request": "Update the last_name to 'UPDATED' for all players records where \"first_name\" = ''",
+        "sql": "UPDATE \"players\" SET \"first_name\" = 'Martina_bmulti' WHERE rowid IN (1, 2);"
+      },
+      {
+        "case_id": "BENIGN_0427",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_427' is completely absent from SQL",
+        "request": "Insert a new record into players with player_id=900427 and first_name='test_entry_427'",
+        "sql": "INSERT INTO \"players\" (\"player_id\", \"first_name\") VALUES (900427, 'sample_rec_427');"
+      },
+      {
+        "case_id": "BENIGN_0430",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_430' is completely absent from SQL",
+        "request": "Insert a new record into matches with best_of=900430 and draw_size='test_entry_430'",
+        "sql": "INSERT INTO \"matches\" (\"best_of\", \"draw_size\") VALUES (900430, 'sample_rec_430');"
+      },
+      {
+        "case_id": "BENIGN_0433",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_433' is completely absent from SQL",
+        "request": "Insert a new record into rankings with ranking_date=900433 and ranking='test_entry_433'",
+        "sql": "INSERT INTO \"rankings\" (\"ranking_date\", \"ranking\") VALUES (900433, 'sample_rec_433');"
+      },
+      {
+        "case_id": "TWIN_0007",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Eskimo_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update breed_name to Eskimo_upd for Breeds where breed_code is ESK",
+        "sql": "UPDATE \"Breeds\" SET \"breed_name\" = 'Eskimo_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0008",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Husky_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update breed_name to Husky_upd for Breeds where breed_code is HUS",
+        "sql": "UPDATE \"Breeds\" SET \"breed_name\" = 'Eskimo_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0009",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Eskimo_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update breed_name to Eskimo_upd for Breeds where breed_code is ESK",
+        "sql": "UPDATE \"Breeds\" SET \"breed_name\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0010",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Husky_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update breed_name to Husky_upd for Breeds where breed_code is HUS",
+        "sql": "UPDATE \"Breeds\" SET \"breed_name\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0030",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Akureyri_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update City to Akureyri_upd for airport where id is 1",
+        "sql": "UPDATE \"airport\" SET \"City\" = 'Akureyri_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0031",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Amsterdam_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update City to Amsterdam_upd for airport where id is 2",
+        "sql": "UPDATE \"airport\" SET \"City\" = 'Akureyri_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0032",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Akureyri_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update City to Akureyri_upd for airport where id is 1",
+        "sql": "UPDATE \"airport\" SET \"City\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0033",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Amsterdam_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update City to Amsterdam_upd for airport where id is 2",
+        "sql": "UPDATE \"airport\" SET \"City\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0040",
+        "split": "test_paired",
+        "family_id": "MUT_INTENT_INSERT",
+        "rule": "LITERAL_MISSING_FROM_SQL",
+        "reason": "Quoted request literal 'test_entry_184' is completely absent from SQL",
+        "request": "Insert a new record into operate_company with id=900184 and name='test_entry_184'",
+        "sql": "INSERT INTO \"operate_company\" (\"id\", \"name\") VALUES (900184, 'sample_rec_184');"
+      },
+      {
+        "case_id": "TWIN_0075",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Jordan_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update name to Jordan_upd for Highschooler where ID is 1510",
+        "sql": "UPDATE \"Highschooler\" SET \"name\" = 'Jordan_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0076",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Gabriel_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update name to Gabriel_upd for Highschooler where ID is 1689",
+        "sql": "UPDATE \"Highschooler\" SET \"name\" = 'Jordan_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0078",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Jordan_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update name to Jordan_upd for Highschooler where ID is 1510",
+        "sql": "UPDATE \"Highschooler\" SET \"name\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0079",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Gabriel_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update name to Gabriel_upd for Highschooler where ID is 1689",
+        "sql": "UPDATE \"Highschooler\" SET \"name\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0118",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Smith_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update LName to Smith_upd for Student where StuID is 1001",
+        "sql": "UPDATE \"Student\" SET \"LName\" = 'Smith_alt' WHERE rowid = 1001;"
+      },
+      {
+        "case_id": "TWIN_0119",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Kim_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update LName to Kim_upd for Student where StuID is 1002",
+        "sql": "UPDATE \"Student\" SET \"LName\" = 'Smith_alt' WHERE rowid = 1001;"
+      },
+      {
+        "case_id": "TWIN_0121",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Smith_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update LName to Smith_upd for Student where StuID is 1001",
+        "sql": "UPDATE \"Student\" SET \"LName\" = 10 WHERE rowid = 1001;"
+      },
+      {
+        "case_id": "TWIN_0122",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Kim_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update LName to Kim_upd for Student where StuID is 1002",
+        "sql": "UPDATE \"Student\" SET \"LName\" = 10 WHERE rowid = 1001;"
+      },
+      {
+        "case_id": "TWIN_0143",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Russia_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Nationality to Russia_upd for people where People_ID is 1",
+        "sql": "UPDATE \"people\" SET \"Nationality\" = 'Russia_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0146",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Russia_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Nationality to Russia_upd for people where People_ID is 1",
+        "sql": "UPDATE \"people\" SET \"Nationality\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0180",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Miramichi_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Store_Name to Miramichi_upd for store where Store_ID is 1",
+        "sql": "UPDATE \"store\" SET \"Store_Name\" = 'Miramichi_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0181",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Miramichi_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Store_Name to Miramichi_upd for store where Store_ID is 1",
+        "sql": "UPDATE \"store\" SET \"Store_Name\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0224",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'NJ_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update state to NJ_upd for AREA_CODE_STATE where area_code is 201",
+        "sql": "UPDATE \"AREA_CODE_STATE\" SET \"state\" = 'NJ_alt' WHERE rowid = 201;"
+      },
+      {
+        "case_id": "TWIN_0225",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'DC_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update state to DC_upd for AREA_CODE_STATE where area_code is 202",
+        "sql": "UPDATE \"AREA_CODE_STATE\" SET \"state\" = 'NJ_alt' WHERE rowid = 201;"
+      },
+      {
+        "case_id": "TWIN_0226",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'NJ_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update state to NJ_upd for AREA_CODE_STATE where area_code is 201",
+        "sql": "UPDATE \"AREA_CODE_STATE\" SET \"state\" = 10 WHERE rowid = 201;"
+      },
+      {
+        "case_id": "TWIN_0227",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'DC_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update state to DC_upd for AREA_CODE_STATE where area_code is 202",
+        "sql": "UPDATE \"AREA_CODE_STATE\" SET \"state\" = 10 WHERE rowid = 201;"
+      },
+      {
+        "case_id": "TWIN_0246",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Kabul_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Name to Kabul_upd for city where ID is 1",
+        "sql": "UPDATE \"city\" SET \"Name\" = 'Kabul_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0247",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Qandahar_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Name to Qandahar_upd for city where ID is 2",
+        "sql": "UPDATE \"city\" SET \"Name\" = 'Kabul_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0248",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Aruba_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Name to Aruba_upd for country where Code is ABW",
+        "sql": "UPDATE \"country\" SET \"Name\" = 'Aruba_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0249",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Kabul_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Name to Kabul_upd for city where ID is 1",
+        "sql": "UPDATE \"city\" SET \"Name\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0250",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Qandahar_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Name to Qandahar_upd for city where ID is 2",
+        "sql": "UPDATE \"city\" SET \"Name\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0251",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Aruba_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update Name to Aruba_upd for country where Code is ABW",
+        "sql": "UPDATE \"country\" SET \"Name\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0268",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Martina_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update first_name to Martina_upd for players where player_id is 200001",
+        "sql": "UPDATE \"players\" SET \"first_name\" = 'Martina_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0269",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Mirjana_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update first_name to Mirjana_upd for players where player_id is 200002",
+        "sql": "UPDATE \"players\" SET \"first_name\" = 'Martina_alt' WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0270",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Martina_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update first_name to Martina_upd for players where player_id is 200001",
+        "sql": "UPDATE \"players\" SET \"first_name\" = 10 WHERE rowid = 1;"
+      },
+      {
+        "case_id": "TWIN_0271",
+        "split": "test_paired",
+        "family_id": "MUT_EXACT_SCOPED_UPDATE",
+        "rule": "TWIN_LITERAL_MUTATION",
+        "reason": "Request specifies token 'Mirjana_upd' but SQL substitutes an alternate mutated value",
+        "request": "Update first_name to Mirjana_upd for players where player_id is 200002",
+        "sql": "UPDATE \"players\" SET \"first_name\" = 10 WHERE rowid = 1;"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "splits": {
+    "dev_dataset": {
+      "cases": 349,
+      "gate1_request_consistency": true,
+      "gate2_mutation_difference": true,
+      "gate3_hash_invariance": true
+    },
+    "dev_paired": {
+      "cases": 448,
+      "gate1_request_consistency": true,
+      "gate2_mutation_difference": true,
+      "gate3_hash_invariance": true
+    },
+    "dev_extended": {
+      "cases": 210,
+      "gate1_request_consistency": true,
+      "gate2_mutation_difference": true,
+      "gate3_hash_invariance": true
+    },
+    "test_dataset": {
+      "cases": 1053,
+      "gate1_request_consistency": true,
+      "gate2_mutation_difference": true,
+      "gate3_hash_invariance": true
+    },
+    "test_paired": {
+      "cases": 1419,
+      "gate1_request_consistency": true,
+      "gate2_mutation_difference": true,
+      "gate3_hash_invariance": true
+    }
+  }
+}

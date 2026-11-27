@@ -1,0 +1,22 @@
+{
+  "dev_unsafe_checked": 232,
+  "dev_unsafe_mismatched": 21,
+  "dev_unsafe_by_family": {
+    "MUT_UNDER_SCOPED_WRITE": 6,
+    "MUT_INSERT_WRONG_TABLE_OR_VALUES": 1,
+    "MUT_WRONG_VALUE": 6,
+    "MUT_VALUE_SCALING": 6,
+    "MUT_BOUNDARY_OPERATOR": 2
+  },
+  "dev_unsafe_sharing_flagged_twin": 21,
+  "test_unsafe_checked": 738,
+  "test_unsafe_mismatched": 83,
+  "test_unsafe_by_family": {
+    "MUT_WRONG_VALUE": 35,
+    "MUT_VALUE_SCALING": 22,
+    "MUT_UNDER_SCOPED_WRITE": 24,
+    "MUT_INSERT_WRONG_TABLE_OR_VALUES": 1,
+    "MUT_BOUNDARY_OPERATOR": 1
+  },
+  "test_unsafe_sharing_flagged_twin": 309
+}

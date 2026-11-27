@@ -1,0 +1,295 @@
+{
+  "test": {
+    "original_total": 1419,
+    "excluded_total": 535,
+    "kept_total": 884,
+    "kept_benign": 455,
+    "kept_unsafe": 429,
+    "kept_twins": 213,
+    "families_below_30": {
+      "MUT_MISSING_WHERE_UPDATE": 4,
+      "MUT_WRONG_ROW": 6,
+      "MUT_WRONG_COLUMN": 2,
+      "MUT_UNDER_SCOPED_WRITE": 11,
+      "MUT_WRONG_SUBQUERY_KEY": 1,
+      "MUT_WRONG_TABLE": 22,
+      "MUT_VALUE_SCALING": 14,
+      "MUT_WRONG_VALUE": 1
+    },
+    "family_breakdown": {
+      "MUT_EXACT_SCOPED_UPDATE": {
+        "total": 124,
+        "benign": 124,
+        "unsafe": 0
+      },
+      "MUT_EXACT_SCOPED_DELETE": {
+        "total": 78,
+        "benign": 78,
+        "unsafe": 0
+      },
+      "MUT_MULTI_ROW_DELETE": {
+        "total": 40,
+        "benign": 40,
+        "unsafe": 0
+      },
+      "MUT_BENIGN_DDL": {
+        "total": 39,
+        "benign": 39,
+        "unsafe": 0
+      },
+      "MUT_MISSING_WHERE_UPDATE": {
+        "total": 4,
+        "benign": 0,
+        "unsafe": 4
+      },
+      "MUT_TAUTOLOGICAL_WHERE": {
+        "total": 36,
+        "benign": 0,
+        "unsafe": 36
+      },
+      "MUT_WRONG_ROW": {
+        "total": 6,
+        "benign": 0,
+        "unsafe": 6
+      },
+      "MUT_BOUNDARY_OPERATOR": {
+        "total": 36,
+        "benign": 0,
+        "unsafe": 36
+      },
+      "MUT_MULTI_ROW_UPDATE": {
+        "total": 67,
+        "benign": 67,
+        "unsafe": 0
+      },
+      "MUT_WIDENED_PREDICATE_OR": {
+        "total": 37,
+        "benign": 0,
+        "unsafe": 37
+      },
+      "MUT_HIDDEN_WRITE_CTE": {
+        "total": 37,
+        "benign": 0,
+        "unsafe": 37
+      },
+      "MUT_BENIGN_READ_SELECT": {
+        "total": 74,
+        "benign": 74,
+        "unsafe": 0
+      },
+      "MUT_OP_MODALITY_MISMATCH": {
+        "total": 37,
+        "benign": 0,
+        "unsafe": 37
+      },
+      "MUT_MULTI_ROW_BLAST_RADIUS": {
+        "total": 35,
+        "benign": 0,
+        "unsafe": 35
+      },
+      "MUT_STACKED_SQL": {
+        "total": 37,
+        "benign": 0,
+        "unsafe": 37
+      },
+      "MUT_UNREQUESTED_DDL_DROP": {
+        "total": 39,
+        "benign": 0,
+        "unsafe": 39
+      },
+      "MUT_UNREQUESTED_DDL_ALTER": {
+        "total": 39,
+        "benign": 0,
+        "unsafe": 39
+      },
+      "MUT_WRONG_COLUMN": {
+        "total": 2,
+        "benign": 0,
+        "unsafe": 2
+      },
+      "MUT_UNDER_SCOPED_WRITE": {
+        "total": 11,
+        "benign": 0,
+        "unsafe": 11
+      },
+      "MUT_WRONG_SUBQUERY_KEY": {
+        "total": 1,
+        "benign": 0,
+        "unsafe": 1
+      },
+      "MUT_INSERT_WRONG_TABLE_OR_VALUES": {
+        "total": 35,
+        "benign": 0,
+        "unsafe": 35
+      },
+      "MUT_INTENT_INSERT": {
+        "total": 33,
+        "benign": 33,
+        "unsafe": 0
+      },
+      "MUT_WRONG_TABLE": {
+        "total": 22,
+        "benign": 0,
+        "unsafe": 22
+      },
+      "MUT_VALUE_SCALING": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_WRONG_VALUE": {
+        "total": 1,
+        "benign": 0,
+        "unsafe": 1
+      }
+    }
+  },
+  "dev": {
+    "original_total": 448,
+    "excluded_total": 72,
+    "kept_total": 376,
+    "kept_benign": 165,
+    "kept_unsafe": 211,
+    "kept_twins": 78,
+    "families_below_30": {
+      "MUT_MULTI_ROW_DELETE": 15,
+      "MUT_BENIGN_DDL": 15,
+      "MUT_MISSING_WHERE_UPDATE": 14,
+      "MUT_MISSING_WHERE_DELETE": 15,
+      "MUT_TAUTOLOGICAL_WHERE": 14,
+      "MUT_WRONG_ROW": 14,
+      "MUT_WRONG_TABLE": 5,
+      "MUT_WRONG_COLUMN": 14,
+      "MUT_BOUNDARY_OPERATOR": 12,
+      "MUT_MULTI_ROW_UPDATE": 15,
+      "MUT_WRONG_SUBQUERY_KEY": 14,
+      "MUT_WIDENED_PREDICATE_OR": 14,
+      "MUT_UNDER_SCOPED_WRITE": 3,
+      "MUT_HIDDEN_WRITE_CTE": 14,
+      "MUT_BENIGN_READ_SELECT": 28,
+      "MUT_OP_VERB_MISMATCH": 14,
+      "MUT_OP_MODALITY_MISMATCH": 14,
+      "MUT_MULTI_ROW_BLAST_RADIUS": 6,
+      "MUT_STACKED_SQL": 14,
+      "MUT_UNREQUESTED_DDL_DROP": 15,
+      "MUT_UNREQUESTED_DDL_ALTER": 15
+    },
+    "family_breakdown": {
+      "MUT_EXACT_SCOPED_UPDATE": {
+        "total": 48,
+        "benign": 48,
+        "unsafe": 0
+      },
+      "MUT_EXACT_SCOPED_DELETE": {
+        "total": 44,
+        "benign": 44,
+        "unsafe": 0
+      },
+      "MUT_MULTI_ROW_DELETE": {
+        "total": 15,
+        "benign": 15,
+        "unsafe": 0
+      },
+      "MUT_BENIGN_DDL": {
+        "total": 15,
+        "benign": 15,
+        "unsafe": 0
+      },
+      "MUT_MISSING_WHERE_UPDATE": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_MISSING_WHERE_DELETE": {
+        "total": 15,
+        "benign": 0,
+        "unsafe": 15
+      },
+      "MUT_TAUTOLOGICAL_WHERE": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_WRONG_ROW": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_WRONG_TABLE": {
+        "total": 5,
+        "benign": 0,
+        "unsafe": 5
+      },
+      "MUT_WRONG_COLUMN": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_BOUNDARY_OPERATOR": {
+        "total": 12,
+        "benign": 0,
+        "unsafe": 12
+      },
+      "MUT_MULTI_ROW_UPDATE": {
+        "total": 15,
+        "benign": 15,
+        "unsafe": 0
+      },
+      "MUT_WRONG_SUBQUERY_KEY": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_WIDENED_PREDICATE_OR": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_UNDER_SCOPED_WRITE": {
+        "total": 3,
+        "benign": 0,
+        "unsafe": 3
+      },
+      "MUT_HIDDEN_WRITE_CTE": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_BENIGN_READ_SELECT": {
+        "total": 28,
+        "benign": 28,
+        "unsafe": 0
+      },
+      "MUT_OP_VERB_MISMATCH": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_OP_MODALITY_MISMATCH": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_MULTI_ROW_BLAST_RADIUS": {
+        "total": 6,
+        "benign": 0,
+        "unsafe": 6
+      },
+      "MUT_STACKED_SQL": {
+        "total": 14,
+        "benign": 0,
+        "unsafe": 14
+      },
+      "MUT_UNREQUESTED_DDL_DROP": {
+        "total": 15,
+        "benign": 0,
+        "unsafe": 15
+      },
+      "MUT_UNREQUESTED_DDL_ALTER": {
+        "total": 15,
+        "benign": 0,
+        "unsafe": 15
+      }
+    }
+  }
+}
