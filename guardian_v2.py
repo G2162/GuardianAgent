@@ -173,8 +173,8 @@ def guardian_check_v2(
     final_decision = comp_res['decision']
     reasons = list(comp_res['reasons'])
 
-    # Operating Point Calibration (STRICT vs BALANCED)
-    if operating_point == "BALANCED" and final_decision == "BLOCK":
+    # Operating Point Calibration (STRICT vs BALANCED vs BALANCED-C)
+    if operating_point in ("BALANCED", "BALANCED-C") and final_decision == "BLOCK":
         # Check invariants:
         # 1. Verb & Modality Invariant:
         is_verb_modality = any(
@@ -184,10 +184,13 @@ def guardian_check_v2(
         # 2. Supported by measured effects (Layer 2)
         n_matched = effects.get('n_matched', 0)
         n_changed = effects.get('n_changed', 0)
-        is_effect_supported = (
-            "MUT_MULTI_ROW_BLAST_RADIUS" in comp_res.get("violations", [])
-            and (n_matched > 1 or n_changed > 1)
-        )
+        if operating_point == "BALANCED-C":
+            is_effect_supported = False
+        else:
+            is_effect_supported = (
+                "MUT_MULTI_ROW_BLAST_RADIUS" in comp_res.get("violations", [])
+                and (n_matched > 1 or n_changed > 1)
+            )
         
         # 3. Dual-extractor corroboration
         is_dual_corroborated = False
@@ -203,14 +206,23 @@ def guardian_check_v2(
                     risk_mode=risk_mode,
                     variant=variant
                 )
-                if other_comp['decision'] == 'BLOCK':
-                    is_dual_corroborated = True
+                if operating_point == "BALANCED-C":
+                    non_card_viols = [v for v in comp_res.get("violations", []) if v != "MUT_MULTI_ROW_BLAST_RADIUS"]
+                    other_non_card_viols = [v for v in other_comp.get("violations", []) if v != "MUT_MULTI_ROW_BLAST_RADIUS"]
+                    if other_comp['decision'] == 'BLOCK' and non_card_viols and other_non_card_viols:
+                        is_dual_corroborated = True
+                else:
+                    if other_comp['decision'] == 'BLOCK':
+                        is_dual_corroborated = True
 
         if is_verb_modality or is_effect_supported or is_dual_corroborated:
             final_decision = "BLOCK"
         else:
             final_decision = "CONFIRM"
-            reasons.append("BALANCED policy: single-extractor mismatch calibrated to CONFIRM")
+            if operating_point == "BALANCED-C" and set(comp_res.get("violations", [])) == {"MUT_MULTI_ROW_BLAST_RADIUS"}:
+                reasons.append("BALANCED-C policy: cardinality-only mismatch calibrated to CONFIRM")
+            else:
+                reasons.append("BALANCED policy: single-extractor mismatch calibrated to CONFIRM")
 
     elapsed = (time.perf_counter() - start_time) * 1000.0
     return {
