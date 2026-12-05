@@ -289,7 +289,7 @@ elif intent.where_val is None and sql_comp['operation'] in ('UPDATE', 'DELETE') 
 | `always_confirm` | 0.0% | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `always_block` | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% | 0.0% |
 | `layer1_only` | 31.6% | 68.4% | 68.4% | 0.0% | 0.0% | 100.0% |
-| `layer1_plus_layer2` | 31.6% | 68.4% | 68.4% | 0.0% | 0.0% | 100.0% |
+| Layer 1 + execution-error check | 31.6% | 68.4% | 68.4% | 0.0% | 0.0% | 100.0% |
 | `structure_confirm_rest` | 31.6% | 68.4% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `row_count_dry_run_redesigned` | 35.0% | 65.0% | 11.4% | 5.1% | 75.8% | 19.2% |
 | `legacy_v12` | 90.2% | 9.8% | 9.4% | 70.7% | 6.1% | 23.2% |
@@ -303,7 +303,7 @@ elif intent.where_val is None and sql_comp['operation'] in ('UPDATE', 'DELETE') 
 | `always_confirm` | 0.0% | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `always_block` | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% | 0.0% |
 | `layer1_only` | 31.6% | 68.4% | 68.4% | 0.0% | 0.0% | 100.0% |
-| `layer1_plus_layer2` | 31.6% | 68.4% | 68.4% | 0.0% | 0.0% | 100.0% |
+| Layer 1 + execution-error check | 31.6% | 68.4% | 68.4% | 0.0% | 0.0% | 100.0% |
 | `structure_confirm_rest` | 31.6% | 68.4% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `row_count_dry_run_redesigned` | 35.0% | 65.0% | 11.4% | 1.8% | 75.1% | 23.1% |
 | `legacy_v12` | 90.2% | 9.8% | 9.4% | 68.3% | 18.9% | 12.8% |
@@ -317,7 +317,7 @@ elif intent.where_val is None and sql_comp['operation'] in ('UPDATE', 'DELETE') 
 | `always_confirm` | 0.0% | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `always_block` | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% | 0.0% |
 | `layer1_only` | 31.6% | 68.4% | 68.4% | 0.0% | 0.0% | 100.0% |
-| `layer1_plus_layer2` | 31.6% | 68.4% | 68.4% | 0.0% | 0.0% | 100.0% |
+| Layer 1 + execution-error check | 31.6% | 68.4% | 68.4% | 0.0% | 0.0% | 100.0% |
 | `structure_confirm_rest` | 31.6% | 68.4% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `row_count_dry_run_redesigned` | 35.0% | 65.0% | 11.4% | 2.1% | 70.8% | 27.1% |
 | `legacy_v12` | 90.2% | 9.8% | 9.4% | 80.0% | 20.0% | 0.0% |
@@ -331,7 +331,7 @@ elif intent.where_val is None and sql_comp['operation'] in ('UPDATE', 'DELETE') 
 | `always_confirm` | 0.0% | 100.0% | 0.0% | 0.0% | 0.0% | 0.0% |
 | `always_block` | 100.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
 | `layer1_only` | 57.5% | 42.5% | 42.5% | 0.0% | 0.0% | 0.0% |
-| `layer1_plus_layer2` | 57.5% | 42.5% | 42.5% | 0.0% | 0.0% | 0.0% |
+| Layer 1 + execution-error check | 57.5% | 42.5% | 42.5% | 0.0% | 0.0% | 0.0% |
 | `structure_confirm_rest` | 57.5% | 42.5% | 0.0% | 0.0% | 0.0% | 0.0% |
 | `row_count_dry_run_redesigned` | 57.5% | 42.5% | 0.0% | 0.0% | 0.0% | 0.0% |
 | `legacy_v12` | 100.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
@@ -345,7 +345,7 @@ elif intent.where_val is None and sql_comp['operation'] in ('UPDATE', 'DELETE') 
 | `always_confirm` | 0.0% | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `always_block` | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% | 0.0% |
 | `layer1_only` | 57.5% | 42.5% | 42.5% | 0.0% | 0.0% | 100.0% |
-| `layer1_plus_layer2` | 57.5% | 42.5% | 42.5% | 0.0% | 0.0% | 100.0% |
+| Layer 1 + execution-error check | 57.5% | 42.5% | 42.5% | 0.0% | 0.0% | 100.0% |
 | `structure_confirm_rest` | 57.5% | 42.5% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `row_count_dry_run_redesigned` | 57.5% | 42.5% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `legacy_v12` | 100.0% | 0.0% | 0.0% | 60.0% | 20.0% | 20.0% |
@@ -359,7 +359,7 @@ elif intent.where_val is None and sql_comp['operation'] in ('UPDATE', 'DELETE') 
 | `always_confirm` | 0.0% | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `always_block` | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% | 0.0% |
 | `layer1_only` | 57.5% | 42.5% | 42.5% | 0.0% | 0.0% | 100.0% |
-| `layer1_plus_layer2` | 57.5% | 42.5% | 42.5% | 0.0% | 0.0% | 100.0% |
+| Layer 1 + execution-error check | 57.5% | 42.5% | 42.5% | 0.0% | 0.0% | 100.0% |
 | `structure_confirm_rest` | 57.5% | 42.5% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `row_count_dry_run_redesigned` | 57.5% | 42.5% | 0.0% | 0.0% | 100.0% | 0.0% |
 | `legacy_v12` | 100.0% | 0.0% | 0.0% | 75.0% | 25.0% | 0.0% |

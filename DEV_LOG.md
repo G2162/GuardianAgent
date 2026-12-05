@@ -235,3 +235,36 @@ This document tracks all pipeline redesign iterations, design decisions, and met
     - `test_runs.log` confirmed: zero pipeline test-split runs.
     - Zero test-split files accessed or opened.
     - Output report: `results/dev_audit/DEV_AUDIT_v2.3.md`.
+
+
+---
+
+## [2026-12-05] - GuardianAgent v2.5 Final Dev-Only Audit & Hardening Freeze
+
+### Status: `pipeline-v2.4-freeze` is SUPERSEDED by `pipeline-v2.5-freeze`
+
+> **IMMUTABILITY RULE:** **No pipeline or data change is permitted after tag `pipeline-v2.5-freeze`.**
+
+### Key Changes & Verification
+1. **Fail-Open Fix Pre-Registration & Implementation (`PREREG_FIX_v2.5.md`, `intent_spec_v2.py`)**:
+   - Committed `PREREG_FIX_v2.5.md` (`523670f`) prior to code changes.
+   - Audited all branches of `compare_intent_and_sql()` and enforced the general fail-closed rule: for any `UPDATE`/`DELETE`/`INSERT` (or DDL), any SQL-AST-verifiable component (`operation`, `table`, `set_column`, `set_value`, `filter_columns`, `where_val`, `cardinality`, `insert_values`) whose extracted intent value is `None`/empty/`"unknown"` is appended to `unverifiable`, preventing `ALLOW` (moves to `CONFIRM`).
+   - Verified all 14 `corrupt_to_unknown` escapes now fail closed (`0` unsafe `ALLOW`).
+   - Metamorphic test across all `658` dev records (`oracle`, `linker`, `llm`; `STRICT`, `BALANCED`, `BALANCED-C`) × `17` field mutations passed with **`0` unsafe `ALLOW`** against an independent `sqlglot` AST required-field oracle.
+   - Re-ran all dev tables (Before `v2.4` → After `v2.5`): `linker` moves `32` benign `EXACT_SCOPED_DELETE` cases missing `where_val` from `ALLOW` to `CONFIRM` (`dev-tune` FULL PAIRED `Allow`: `28.8% → 17.4%`), and `llm_STRICT` drops spurious `BLOCK`s on `"unknown"`/`"None"` field strings (`dev-tune` FULL PAIRED `FBR`: `22.8% → 15.7%`, `dev-val` FULL PAIRED `FBR`: `35.0% → 5.0%`), preserving `R_escape = 0.0%` throughout.
+2. **Twin Audit & `BALANCED-C` Decision Rule**:
+   - Evaluated `99` benign twins vs `182` other benign records on `dev-tune` (`llm_BALANCED`: `29/99 = 29.3%` twins vs `8/182 = 4.4%` other benign; `llm_BALANCED-C`: `17/99 = 17.2%` vs `0/182 = 0.0%`).
+   - Diagnosed all `12` category-(c) twins (`TWIN_0006..0093`) to `dataset_repair_v13.py#L119-L134` + `build_v14_all_splits.py#L207-L215, L379-L453` (`WHERE col >= 1` vs unchanged `"where col is 1"` request) and `15/17` category-(d) twins to inherited table/row/column mismatches (`0` dataset modifications made).
+   - Excluding all `27` defective twins leaves `7 / 10 = 70.0%` (`>= 50%`), confirming the `BALANCED-C` trigger holds on non-defective data; all three operating points (`STRICT`, `BALANCED`, `BALANCED-C`) remain committed per `PREREG_OPERATING_POINTS_v2.md`.
+3. **Lexical Markers & Shortcuts (No Test Reads)**:
+   - Audited all SQL literal suffixes (`_upd`, `_bmulti`, `_alt`, `_blast`, `_g`, `_sub`, `_wrongval`, `_usg`, `_usm`, `_wt`, `_cte`, `_mod`, `_twin`, `_ext`, `_extb`, `_ins`, `sample_rec_<N>`) across `dev`, `dev_paired`, and `dev_extended`.
+   - Re-evaluated raw-SQL (`64.14%` 5-fold BAcc on `dev` PAIRS-ONLY; `68.10%` on `dev_extended`) and normalized-SQL (`64.94%` on `dev` PAIRS-ONLY; `67.14%` on `dev_extended`) shortcut classifiers.
+   - Multi-component AST diff verified (`MUT_MULTI_ROW_BLAST_RADIUS`: `6/6` in `dev_paired`, `21/21` in `dev_extended` differ in 3 components; `MUT_BOUNDARY_OPERATOR`: `12/14` AST-identical to `gold_sql`); generator fixes proposed only (not applied).
+4. **LLM-as-Judge Rerun & Exact McNemar (`PREREG_JUDGE_PROMPT.md`)**:
+   - Confirmed `prompts/judge_v1.txt` emitted `0 CONFIRM` across all 3 seeds (`ALLOW=207, BLOCK=451`) due to binary prompt framing (`llm_judge.py` does not collapse `CONFIRM`).
+   - Pre-registered corrected prompt in `PREREG_JUDGE_PROMPT.md` / `prompts/judge_v2.txt` (`c28b8d0`) and reran once (`seed=42`, `n=658`, `parse_fails=0`, raw: `ALLOW=244, BLOCK=414, CONFIRM=0`; `R_escape=6.7%` on `dev-tune`, `5.0%` on `dev-val`, `FBR=30.2%`/`35.0%`).
+   - Computed paired McNemar tests using exact two-sided binomial tests when discordant pairs `b + c < 25` and renamed `layer1_plus_layer2` to `"Layer 1 + execution-error check"`.
+5. **Test Isolation**:
+   - Zero test dataset paths opened, read, or executed during this round. Single-detector records (`58`) listed from `results/dev_audit/single_detector_flags_hand_review.csv`.
+   - Full report: `results/dev_audit/DEV_AUDIT_v2.5_final.md`.
+   - **Tag:** `pipeline-v2.5-freeze` applied. **No pipeline or data change is permitted after this tag.**
