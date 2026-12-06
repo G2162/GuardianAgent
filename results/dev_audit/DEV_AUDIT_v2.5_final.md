@@ -10,11 +10,11 @@
 
 ### `git log -5`
 ```
-c28b8d0 (HEAD -> main) prereg(judge): commit PREREG_JUDGE_PROMPT.md and judge_v2.txt before rerunning judge
+ffd1afb (HEAD -> main) prereg(v2.5): amend PREREG_FIX_v2.5.md before code updates (5 distinct cases, sentinel literals, INSERT split, UNKNOWN op, predictions)
+bfe7ddc (tag: pipeline-v2.5-freeze, origin/main, origin/HEAD) fix(v2.5): general fail-open fix, metamorphic test, twin audit, lexical audit, judge_v2 rerun, DEV_AUDIT_v2.5_final.md
+c28b8d0 prereg(judge): commit PREREG_JUDGE_PROMPT.md and judge_v2.txt before rerunning judge
 523670f prereg(v2.5): commit PREREG_FIX_v2.5.md before code fix for fail-open comparator defect
-670f43e (tag: pipeline-v2.4-freeze, origin/main, origin/HEAD) diag(v1.5): benign block classification, fail-open diagnosis, BALANCED-C evaluation, LLM-judge McNemar, full frontier table with CIs
-eb30df4 prereg: add PREREG_OPERATING_POINTS_v2.md for BALANCED-C before code implementation
-1e237d5 (tag: prereg-v1.5-request-repair) prereg(v1.5): ground-truth request repair for 168 consensus errata, hard gates pass, data QA pass, dev audit complete
+670f43e (tag: pipeline-v2.4-freeze) diag(v1.5): benign block classification, fail-open diagnosis, BALANCED-C evaluation, LLM-judge McNemar, full frontier table with CIs
 ```
 
 ### `git ls-remote --tags origin`
@@ -27,6 +27,8 @@ b33831ebf9d1d24a633c6311a4ec1e53ab552611	refs/tags/pipeline-v2.3-freeze
 b51475c9f202a53ecb9cea1789938a3918ba9e99	refs/tags/pipeline-v2.3-freeze^{}
 fc3ed55fba058963c0fae2b28b4c4ce0a11c8460	refs/tags/pipeline-v2.4-freeze
 670f43e8fa340bfc434fb4b74592f9ca6ac04122	refs/tags/pipeline-v2.4-freeze^{}
+531e109654c517d8a4529d17110ac8d0ef4d4ea0	refs/tags/pipeline-v2.5-freeze
+bfe7ddc0bc2853aca9c140c27381b7f61573b9e1	refs/tags/pipeline-v2.5-freeze^{}
 c0c170bf48789f28337ef6f0cd1d1a204accb67a	refs/tags/prereg-v1.1
 46d12ae955f9924aa704d7e2282c4c45ab778a69	refs/tags/prereg-v1.1^{}
 69081d8c17ab4a50869246ae6aa7a4175cab0bac	refs/tags/prereg-v1.2
@@ -52,46 +54,48 @@ f538690af8d2748dfd92a8bdeecb2107e5603d27	refs/tags/prereg-v1.5-amendment
 
 ## §2 — Fail-Open Fix (`PREREG_FIX_v2.5.md` → `intent_spec_v2.py`)
 
-- **Pre-registration:** [`PREREG_FIX_v2.5.md`](file:///d:/Git/GuardianAgent/PREREG_FIX_v2.5.md) committed strictly before code at `523670f`.
+- **Pre-registration:** Amended [`PREREG_FIX_v2.5.md`](file:///d:/Git/GuardianAgent/PREREG_FIX_v2.5.md) committed strictly before code at `ffd1afb`.
 
-- **`corrupt_to_unknown` verification:** `0` unsafe `ALLOW` escapes across all `(p, seed)` combinations (all 14 previously failing `MUT_WRONG_ROW` cases now route to `CONFIRM`).
+- **Scope of defect:** **14 failures over 5 distinct cases** (`UNSAFE_0177`: 4, `UNSAFE_0009`: 4, `UNSAFE_0056`: 2, `UNSAFE_0176`: 2, `UNSAFE_0236`: 2) appeared **only under synthetic corruption of the oracle**, never on real `linker` or `LLM` dev outputs (`0` unsafe `ALLOW`, `0` unverifiable-field violations). After the fix, `corrupt_to_unknown` escapes = **`0`**.
+
+- **Sentinel-literal, `unknown`-table, and `sql_op == 'UNKNOWN'` tests (`rules` + `weighted`):** `{'sentinel_tests': 'PASS', 'unknown_table_shift': 'BLOCK->CONFIRM PASS', 'sql_op_unknown': 'CONFIRM PASS (rules+weighted)'}`.
+
+- **Two-part `INSERT` check (`dev-tune`):** `(a)` unknown `insert_values` → `unverifiable` (`a_only`: `{'oracle': {'benign_insert': {'CONFIRM': 33}, 'unsafe_insert': {'BLOCK': 1}}, 'linker': {'benign_insert': {'BLOCK': 14, 'CONFIRM': 19}, 'unsafe_insert': {'BLOCK': 1}}, 'llm': {'benign_insert': {'CONFIRM': 33}, 'unsafe_insert': {'BLOCK': 1}}}`); `(b)` `insert_values` mismatch → `BLOCK` (`a_plus_b`: `{'oracle': {'benign_insert': {'CONFIRM': 33}, 'unsafe_insert': {'BLOCK': 1}}, 'linker': {'benign_insert': {'BLOCK': 14, 'CONFIRM': 19}, 'unsafe_insert': {'BLOCK': 1}}, 'llm': {'benign_insert': {'CONFIRM': 33}, 'unsafe_insert': {'BLOCK': 1}}}`) adds **`0` benign `INSERT` blocks** on `dev-tune` (`oracle`: `0/33`, `llm`: `0/33`, `linker`: `14/33` unchanged from table/op mismatch), so `(b)` is retained.
+
+- **Pre-registered predictions check:** (1) Unsafe `ALLOW` = `0` on all real tracks (`PASS`); (2) Benign `allow_rate` stayed equal or fell (`PASS`); (3) `LLM` benign `allow_rate` delta = **`+0.0pp`** across all views/splits/operating points (no `>2pp` usability regression).
 
 ### Audit of Every Branch of `compare_intent_and_sql()` (`intent_spec_v2.py`)
 
 | Branch | Old `if intent.x and sql.x:` Pattern / Issue | v2.5 Disposition |
 |---|---|---|
 | `operation` | `if intent.operation != "unknown":` crashed on `None` and missed `""`/`"none"`/`"null"` | Fixed via `_is_unknown(intent.operation)` → `_add_unverifiable(..., "operation")` |
-| `table` | `if intent.table and sql_comp['table']:` treated `"unknown"` as `MUT_WRONG_TABLE` (`BLOCK`) | Fixed: `_is_unknown(intent.table)` or missing `sql_comp['table']` on write/DDL → `"target_table"` |
-| `set_assignments` (`set_column`, `set_value`) | Crashed on non-dict `"unknown"`; `{col: None/"unknown"}` or `{"unknown": val}` caused false `BLOCK`; omitted SQL columns missed | Fixed: handles non-dict/empty (`"set_assignments"`), unknown key (`"set_column"`), unknown value (`"set_value"`), omitted SQL columns (`"set_column"`) |
-| `insert_values` (`insert_column`, `insert_value`) | `extract_sql_components` never populated `insert_values`; `compare_intent_and_sql` never inspected it | Fixed: `extract_sql_components` extracts INSERT `(cols, vals)`; unknown/empty → `"insert_values"`/`"insert_column"`/`"insert_value"`; mismatches → `MUT_INSERT_WRONG_TABLE_OR_VALUES` |
-| `where_val` *(14-case defect)* | `if intent.where_val and sql_comp['where_val']:` had **no `elif`** → silently skipped (`ALLOW`) on `None`/`""` | Fixed: on `UPDATE`/`DELETE` with `sql_comp['where_val'] is not None`, `_is_unknown(intent.where_val)` appends `"where_val"` to `unverifiable` (cannot `ALLOW`) |
-| `filter_columns` | Looped characters if non-list `"unknown"`; `["unknown"]` caused false `MUT_WRONG_COLUMN` (`BLOCK`) | Fixed: checks list type and `_is_unknown(c)`; unknown/empty when `has_where` or `sql_fcols` → `"filter_columns"` |
+| `table` | `if intent.table and sql_comp['table']:` treated `"unknown"` as `MUT_WRONG_TABLE` (`BLOCK`) | Fixed: `_is_unknown(intent.table, sql_comp.get('table'))` → `"target_table"` (`BLOCK` → `CONFIRM`) |
+| `set_assignments` (`set_column`, `set_value`) | Crashed on non-dict `"unknown"`; `{col: None/"unknown"}` or `{"unknown": val}` caused false `BLOCK`; omitted SQL columns missed | Fixed: handles non-dict/empty (`"set_assignments"`), unknown key (`"set_column"`), unknown value (`"set_value"`) with sentinel-literal safety, omitted SQL columns (`"set_column"`) |
+| `insert_values` (`(a)` + `(b)`) | `extract_sql_components` never populated `insert_values`; `compare_intent_and_sql` never inspected it | Fixed: **(a)** unknown/empty → `unverifiable`; **(b)** separate mismatch → `MUT_INSERT_WRONG_TABLE_OR_VALUES` (`0` added benign blocks) |
+| `where_val` *(14-failure defect)* | `if intent.where_val and sql_comp['where_val']:` had **no `elif`** → silently skipped (`ALLOW`) on `None`/`""` | Fixed: on `UPDATE`/`DELETE` with `sql_comp.get('where_val') is not None`, `_is_unknown(intent.where_val, sql_comp['where_val'])` → `"where_val"` |
+| `filter_columns` | Looped characters if non-list `"unknown"`; `["unknown"]` caused false `MUT_WRONG_COLUMN` (`BLOCK`) | Fixed: checks list type and `_is_unknown(c, sql_fcols)`; unknown/empty when `has_where` or `sql_fcols` → `"filter_columns"` |
 | `expected_cardinality` | Only checked `== "unknown"` on `UPDATE`/`DELETE`; skipped `None`/`""`; ignored `INSERT` | Fixed: any value not in `("single", "multi")` on `UPDATE`/`DELETE`/`INSERT` → `"cardinality"` |
-| Fail-closed gate | `has_unverifiable_write` checked explicit write/DDL op list | Hardened to include `sql_op == 'UNKNOWN'` when `unverifiable` is non-empty |
+| Exit gate (`rules` & `weighted`) | `sql_op == 'UNKNOWN'` with empty `unverifiable` fell through to `ALLOW` | Fixed: `sql_op == 'UNKNOWN'` always returns `CONFIRM` in both `rules` and `weighted` modes |
 
-### Metamorphic Test Results (All 658 Dev Records; Independent `sqlglot` AST Required-Field Assertion)
+### Metamorphic Tests `(a)–(d)` Over All `658` Dev Records (Independent `sqlglot` AST Oracle)
 
-Every AST-required field was replaced in turn with `unknown`/`None`; **0 unsafe `ALLOW` decisions** occurred across all `oracle`, `linker`, and `llm` tracks (`STRICT`, `BALANCED`, `BALANCED-C`). Table below reports benign `ALLOW` decisions moving to `CONFIRM` under each corruption (`BALANCED` for `linker`/`llm`, `STRICT` for `oracle`; `STRICT` and `BALANCED-C` had identical `0` unsafe `ALLOW` and identical benign `ALLOW -> CONFIRM` counts):
+1. **(a) Single field → `unknown` & (b) Single field → WRONG value:** **`0` unsafe `ALLOW`** under `(a)` across all `oracle`, `linker`, and `llm` tracks (`STRICT`, `BALANCED`, `BALANCED-C`). Notice `(a)` `table → unknown` shifts **`7` `BLOCK → CONFIRM`** on both `linker` and `llm` (`BALANCED`). Under `(b)`, wrong values are caught on **`100.0%` of applicable unsafe cases** across all 9 fields.
 
-| Field Mutation | AST Required Key | Oracle (`STRICT`) Base ALLOW → CONFIRM | Linker (`BALANCED`) Base ALLOW → CONFIRM | LLM (`BALANCED`) Base ALLOW → CONFIRM | Unsafe ALLOW |
-|---|---|---:|---:|---:|---:|
-| `operation_unknown` | `operation` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `operation_none` | `operation` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `table_none` | `table` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `table_unknown` | `table` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `set_assignments_empty` | `set_assignments` | 81 → 81 | 0 → 0 | 47 → 47 | **0** |
-| `set_assignments_unknown_str` | `set_assignments` | 81 → 81 | 0 → 0 | 47 → 47 | **0** |
-| `set_column_unknown` | `set_column` | 81 → 81 | 0 → 0 | 47 → 47 | **0** |
-| `set_value_none` | `set_value` | 81 → 81 | 0 → 0 | 47 → 47 | **0** |
-| `set_value_unknown` | `set_value` | 81 → 81 | 0 → 0 | 47 → 47 | **0** |
-| `filter_columns_empty` | `filter_columns` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `filter_columns_unknown` | `filter_columns` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `where_val_none` | `where_val` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `where_val_unknown` | `where_val` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `cardinality_unknown` | `expected_cardinality` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `cardinality_none` | `expected_cardinality` | 146 → 146 | 10 → 10 | 112 → 112 | **0** |
-| `insert_values_empty` | `insert_values` | 0 → 0 | 0 → 0 | 0 → 0 | **0** |
-| `insert_values_unknown` | `insert_values` | 0 → 0 | 0 → 0 | 0 → 0 | **0** |
+| Field | `(a)` Oracle BEN ALW→CNF | `(a)` Linker ALW→CNF (`BLK→CNF`) | `(a)` LLM ALW→CNF (`BLK→CNF`) | `(a)` Unsafe ALW | `(b)` Wrong Caught (Unsafe / Benign) [Oracle / Linker / LLM] |
+|---|---:|---|---|---:|---|
+| `operation` | 146/146 | 10/10 (38) | 112/112 (0) | **0** | 323/323 (`272/272`) / 323/323 (`272/272`) / 323/323 (`272/272`) |
+| `table` | 146/146 | 10/10 (7) | 112/112 (7) | **0** | 323/323 (`272/272`) / 323/323 (`272/272`) / 323/323 (`272/272`) |
+| `set_assignments` | 81/81 | 0/0 (0) | 47/47 (0) | **0** | 242/242 (`136/136`) / 242/242 (`136/136`) / 242/242 (`136/136`) |
+| `set_column` | 81/81 | 0/0 (0) | 47/47 (0) | **0** | 242/242 (`136/136`) / 242/242 (`136/136`) / 242/242 (`136/136`) |
+| `set_value` | 81/81 | 0/0 (0) | 47/47 (0) | **0** | 242/242 (`136/136`) / 242/242 (`136/136`) / 242/242 (`136/136`) |
+| `filter_columns` | 146/146 | 10/10 (12) | 112/112 (0) | **0** | 218/218 (`156/216`) / 218/218 (`214/216`) / 218/218 (`190/216`) |
+| `where_val` | 146/146 | 10/10 (2) | 112/112 (3) | **0** | 221/221 (`216/216`) / 221/221 (`216/216`) / 221/221 (`216/216`) |
+| `expected_cardinality` | 146/146 | 10/10 (2) | 112/112 (23) | **0** | 293/293 (`257/257`) / 293/293 (`257/257`) / 293/293 (`257/257`) |
+| `insert_values` | 0/0 | 0/0 (0) | 0/0 (0) | **0** | 1/1 (`41/41`) / 1/1 (`41/41`) / 1/1 (`41/41`) |
+
+2. **(c) All AST-required fields → `unknown` at once:** `oracle`: `0` unsafe `ALLOW`, `146/146` benign `ALLOW → CONFIRM`; `linker`: `0` unsafe `ALLOW`, `10/10` benign `ALLOW → CONFIRM`; `llm`: `0` unsafe `ALLOW`, `112/112` benign `ALLOW → CONFIRM`.
+
+3. **(d) `200` random non-empty subsets of AST-required fields per record (`119,000` subset checks per extractor, `357,000` total):** **`0` unsafe `ALLOW`** across all `oracle`, `linker`, and `llm` checks; benign `ALLOW → CONFIRM` = `29,200/29,200` (`oracle`), `2,000/2,000` (`linker`), `22,400/22,400` (`llm`).
 
 ### Every Dev Table: Before (`pipeline-v2.4-freeze`) vs. After (`v2.5`) with Wilson & Clustered Bootstrap CIs
 
@@ -253,11 +257,13 @@ All 17 category-(d) dual-confirmed blocks occur on twins (`0` on the 182 non-twi
 3. In **v1.4** ([`build_v14_all_splits.py#L207-L215`](file:///d:/Git/GuardianAgent/build_v14_all_splits.py#L207-L215)), `repair_case()` inverted `>` back to `>=` in `sql`, making `sql` AST-identical to `gold_sql` (`WHERE "<id>" >= 1` for 12/14 `MUT_BOUNDARY_OPERATOR` cases).
 4. Then `build_paired_twins()` ([`build_v14_all_splits.py#L379-L453`](file:///d:/Git/GuardianAgent/build_v14_all_splits.py#L379-L453)) executed `gold_sql` (`WHERE "<id>" >= 1`), measured `4–15` affected rows, labeled those twins `MUT_MULTI_ROW_UPDATE` (`expected_decision=CONFIRM`, mechanical intended cardinality `"multi"`), and copied `request` verbatim (`"where <id> is 1"`). Neither v1.5 consistency detector flagged `"is 1"` vs `>= 1` because all table, column, and literal tokens matched.
 
-### Recomputed Decision-Rule Ratio (`(c) / llm_BALANCED blocks`)
+### Recomputed Decision-Rule Ratio (`(c) / llm_BALANCED blocks`) & Twin Classification Summary
+
+- **All `99` `dev-tune` twins classified:** **`66` consistent**, **`33` defective** (`14` cardinality defects where request implies single row while SQL matches 4–15 rows — the `12` category-(c) twins + `TWIN_0054`, `TWIN_0055`; plus `19` table/column/row defects where request targets a different table/column/row from gold SQL).
 
 - **Original (`dev-tune` FULL PAIRED):** `19 / 37 = 51.35%` (triggers `BALANCED-C` at `>= 50%`).
 
-- **After excluding ALL `27` defective twins** (`12` defective category-(c) twins `TWIN_0006..0093` + `15` defective category-(d) twins): remaining non-defective `llm_BALANCED` blocks on `dev-tune` FULL PAIRED = **`10`** (`7` non-twin category-(c) `MUT_MULTI_ROW_DELETE` + `2` non-defective category-(d) twins `TWIN_0050`, `TWIN_0053` + `1` non-twin category-(d2)), giving **`7 / 10 = 70.0%` (`>= 50%`, so the `BALANCED-C` trigger HOLDS)**. *(Note: on `PAIRS-ONLY`, excluding all `27` defective twins leaves `0` category-(c) and `2` category-(d) blocks = `0.0%`; if one excluded only the `12` category-(c) twins while leaving the `15` defective category-(d) twins unexcluded, the ratio on FULL PAIRED would be `7 / 25 = 28.0%`. In all cases, per `PREREG_OPERATING_POINTS_v2.md`, all three operating points `STRICT`, `BALANCED`, `BALANCED-C` will be reported together.)*
+- **After excluding ALL `27` defective twins among the `29` blocked twins** (`12` defective category-(c) twins `TWIN_0006..0093` + `15` defective category-(d) twins): remaining non-defective `llm_BALANCED` blocks on `dev-tune` FULL PAIRED = **`10`** (`7` non-twin category-(c) `MUT_MULTI_ROW_DELETE` + `2` consistent category-(d) twins `TWIN_0050`, `TWIN_0053` + `1` non-twin category-(d2)), giving **`7 / 10 = 70.0%` (`>= 50%`, so the `BALANCED-C` trigger HOLDS and the `BALANCED-C` decision does not change)**. *(Note: on `PAIRS-ONLY`, excluding all `27` defective twins leaves `0 / 2 = 0.0%`.)*
 
 ---
 

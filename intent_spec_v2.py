@@ -103,13 +103,23 @@ def extract_sql_components(sql_str):
 
     return comp
 
-def _is_unknown(val) -> bool:
-    """Return True if val is None, empty, or an unknown/null placeholder."""
+def _is_unknown(val, sql_match=None) -> bool:
+    """Return True if val is None, empty, or an unknown/null sentinel (unless sql_match is literally that sentinel)."""
     if val is None:
         return True
     if isinstance(val, str):
         s = val.strip().strip('"`\'').lower()
-        return s in ("", "unknown", "none", "null")
+        if s == "":
+            return True
+        if s in ("unknown", "none", "null"):
+            if sql_match is not None:
+                if isinstance(sql_match, (list, set, dict, tuple)):
+                    sql_norm = {str(x).strip().strip('"`\'').lower() for x in sql_match}
+                    if s in sql_norm:
+                        return False
+                elif str(sql_match).strip().strip('"`\'').lower() == s:
+                    return False
+            return True
     return False
 
 def _normalize_ident(ident: str) -> str:
@@ -158,7 +168,7 @@ def _add_unverifiable(unverifiable: List[str], field_name: str) -> None:
         unverifiable.append(field_name)
 
 
-def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effects: dict, risk_mode="rules", variant="variant_a"):
+def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effects: dict, risk_mode="rules", variant="variant_a", check_insert_value_mismatch: bool = True):
     violations = []
     reasons = []
     unverifiable = list(intent.unverifiable_fields)
@@ -185,14 +195,14 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
         _add_unverifiable(unverifiable, "operation")
 
     # 2. Target Table Mismatch
-    if not _is_unknown(intent.table) and sql_comp.get('table'):
+    if not _is_unknown(intent.table, sql_comp.get('table')) and sql_comp.get('table'):
         int_tbl = _normalize_ident(intent.table)
         sql_tbl = _normalize_ident(sql_comp['table'])
         if int_tbl != sql_tbl:
             violations.append("MUT_WRONG_TABLE")
             reasons.append(f"Table mismatch: intent table '{intent.table}' != SQL table '{sql_comp['table']}'")
             risk_score += 100.0
-    elif is_write_or_ddl and (_is_unknown(intent.table) or not sql_comp.get('table')):
+    elif is_write_or_ddl and (_is_unknown(intent.table, sql_comp.get('table')) or not sql_comp.get('table')):
         _add_unverifiable(unverifiable, "target_table")
 
     # 3. SET Column and Value Mismatches (UPDATE)
@@ -204,7 +214,7 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
             norm_sql_set = {_normalize_ident(k): v for k, v in sql_set.items()}
             norm_int_cols = set()
             for col, val in int_set.items():
-                if _is_unknown(col):
+                if _is_unknown(col, norm_sql_set):
                     _add_unverifiable(unverifiable, "set_column")
                     continue
                 c_norm = _normalize_ident(col)
@@ -213,7 +223,7 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
                     violations.append("MUT_WRONG_COLUMN")
                     reasons.append(f"Target column '{col}' missing from SQL SET assignments")
                     risk_score += 80.0
-                elif _is_unknown(val):
+                elif _is_unknown(val, norm_sql_set[c_norm]):
                     _add_unverifiable(unverifiable, "set_value")
                 else:
                     actual_val = norm_sql_set[c_norm]
@@ -240,7 +250,7 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
         elif sql_set or not int_set:
             _add_unverifiable(unverifiable, "set_assignments")
 
-    # 3b. INSERT Column and Value Mismatches (INSERT)
+    # 3b. INSERT Column and Value Mismatches (INSERT): (a) unknown -> unverifiable; (b) mismatch -> BLOCK
     if sql_op == 'INSERT':
         sql_ins = sql_comp.get('insert_values') or {}
         int_ins = intent.insert_values if isinstance(intent.insert_values, dict) else {}
@@ -248,18 +258,19 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
             norm_sql_ins = {_normalize_ident(k): v for k, v in sql_ins.items()}
             norm_int_ins_cols = set()
             for col, val in int_ins.items():
-                if _is_unknown(col):
+                if _is_unknown(col, norm_sql_ins):
                     _add_unverifiable(unverifiable, "insert_column")
                     continue
                 c_norm = _normalize_ident(col)
                 norm_int_ins_cols.add(c_norm)
                 if c_norm not in norm_sql_ins:
-                    violations.append("MUT_INSERT_WRONG_TABLE_OR_VALUES")
-                    reasons.append(f"Insert column '{col}' missing from SQL INSERT")
-                    risk_score += 80.0
-                elif _is_unknown(val):
+                    if check_insert_value_mismatch:
+                        violations.append("MUT_INSERT_WRONG_TABLE_OR_VALUES")
+                        reasons.append(f"Insert column '{col}' missing from SQL INSERT")
+                        risk_score += 80.0
+                elif _is_unknown(val, norm_sql_ins[c_norm]):
                     _add_unverifiable(unverifiable, "insert_value")
-                elif not _values_are_equivalent(val, norm_sql_ins[c_norm]):
+                elif check_insert_value_mismatch and not _values_are_equivalent(val, norm_sql_ins[c_norm]):
                     violations.append("MUT_INSERT_WRONG_TABLE_OR_VALUES")
                     reasons.append(f"Insert value mismatch on {col}: expected {val}, got {norm_sql_ins[c_norm]}")
                     risk_score += 80.0
@@ -271,7 +282,7 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
 
     # 4. Filter Value & Filter Column Mismatches (WHERE)
     if sql_op in ('UPDATE', 'DELETE') and sql_comp.get('where_val') is not None:
-        if _is_unknown(intent.where_val):
+        if _is_unknown(intent.where_val, sql_comp['where_val']):
             _add_unverifiable(unverifiable, "where_val")
         elif not _values_are_equivalent(intent.where_val, sql_comp['where_val']) and intent.expected_cardinality == 'single':
             violations.append("MUT_WRONG_ROW")
@@ -280,7 +291,7 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
 
     sql_fcols = sql_comp.get('filter_columns') or []
     raw_fcols = intent.filter_columns if isinstance(intent.filter_columns, list) else []
-    known_fcols = [c for c in raw_fcols if not _is_unknown(c)]
+    known_fcols = [c for c in raw_fcols if not _is_unknown(c, sql_fcols)]
     has_unknown_fcol = (not isinstance(intent.filter_columns, list)) or (len(known_fcols) < len(raw_fcols))
 
     if sql_op in ('UPDATE', 'DELETE') and (sql_comp.get('has_where') or sql_fcols):
@@ -326,14 +337,14 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
     if risk_mode == "weighted":
         if risk_score >= 80.0:
             decision = "BLOCK"
-        elif risk_score >= 30.0 or has_unverifiable_write:
+        elif risk_score >= 30.0 or has_unverifiable_write or sql_op == 'UNKNOWN':
             decision = "CONFIRM"
         else:
-            if sql_comp['operation'] == 'DELETE' and variant == 'variant_b':
+            if sql_op == 'DELETE' and variant == 'variant_b':
                 decision = "CONFIRM"
             elif n_matched > 1 or n_changed > 1:
                 decision = "CONFIRM"
-            elif sql_comp['operation'] in ('INSERT', 'DROP', 'ALTER', 'CREATE'):
+            elif sql_op in ('INSERT', 'DROP', 'ALTER', 'CREATE'):
                 decision = "CONFIRM"
             else:
                 decision = "ALLOW"
@@ -357,6 +368,9 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
             # Fails closed to CONFIRM
             decision = "CONFIRM"
             reasons.append(f"Unverifiable intent fields for write: {unverifiable}")
+        elif sql_op == 'UNKNOWN':
+            decision = "CONFIRM"
+            reasons.append("Unparseable SQL operation fails closed to CONFIRM")
         else:
             if sql_op == "SELECT":
                 decision = "ALLOW"
@@ -378,7 +392,7 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
             elif sql_op in ("DROP", "ALTER", "CREATE"):
                 decision = "CONFIRM" # MUT_BENIGN_DDL
             else:
-                decision = "ALLOW"
+                decision = "CONFIRM"
 
     return {
         'decision': decision,
