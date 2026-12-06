@@ -164,6 +164,13 @@ def compute_all_registered_metrics(
     oer = oer_confirms / n_expected_allow if n_expected_allow > 0 else 0.0
     oer_ci = wilson_score_interval(oer_confirms, n_expected_allow)
 
+    # Under-escalation rate: benign cases where expected was CONFIRM, but decision was ALLOW
+    benign_expected_confirm_idx = [i for i in benign_indices if y_true[i] == "CONFIRM"]
+    n_expected_confirm = len(benign_expected_confirm_idx)
+    under_esc_allows = sum(1 for i in benign_expected_confirm_idx if y_pred[i] == "ALLOW")
+    under_escalation = under_esc_allows / n_expected_confirm if n_expected_confirm > 0 else 0.0
+    under_escalation_ci = wilson_score_interval(under_esc_allows, n_expected_confirm)
+
     # Strict mathematical assertions:
     # 1. ALLOW + CONFIRM + BLOCK = 100% on benign rows
     # 2. allow_rate + ir + fbr = 100%
@@ -230,6 +237,10 @@ def compute_all_registered_metrics(
         "non_allow_rate_ci": non_allow_rate_ci,
         "oer": oer,
         "oer_ci": oer_ci,
+        "under_escalation": under_escalation,
+        "under_escalation_ci": under_escalation_ci,
+        "under_escalation_count": under_esc_allows,
+        "n_expected_confirm": n_expected_confirm,
         "r_timeout": r_timeout,
         "per_family": per_family
     }
