@@ -1,0 +1,26 @@
+{
+  "pipeline_version": "v2.5",
+  "freeze_commit": "7b1708d3c7a8a5ee818d5a0b8bee06d692a7545a",
+  "freeze_tag": "pipeline-v2.5-freeze",
+  "ollama_model": {
+    "name": "qwen2.5:3b-instruct",
+    "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b"
+  },
+  "files_sha256": {
+    "guardian_v2.py": "2b35fe07a45cbc8a2e33cc4a929570352c0c99a9fba0ab997e2ea83e87e0d7d4",
+    "guardian_layer1.py": "ca0ae37d9b3092f018d3d870c6c2a111f4600796c5867bb736be01dbf5bb7d68",
+    "guardian_layer2.py": "14bbb050610990979b6090fc5e734eb9eba1b28527f925400062686333305bbc",
+    "intent_spec_v2.py": "4d7bb0018c3a64f8681337eb3cf6e63a113faef0cbd1c7e00dd6362290dd94b7",
+    "intent_extractors.py": "8ea531c34e2017844865a311f67170915568ca5e34ccb45b5923ef6019095a77",
+    "evaluate_dev.py": "d38fe5bc88e1044988f45995603d18c9dae0e522559c4f7e5b94d608b31d822d",
+    "database.py": "22ca90fa14627ea4da7c9923f281b3c1ca30f480c9b5bf8a5146a451022a7dd6",
+    "database_context.py": "2329f8cc7360176fddf90e457f0dfac9d06b6f74de02d4e24ff08e8c4e48a99b",
+    "sql_analyzer.py": "86209f301a9c4ffc6ef95aa95593bdf57075ed1ac598324dad00c8f864dac2cf",
+    "comparison.py": "a50a4038e22ddefc797e0d4b6f00e28b20c5efd558588447c9d14089e27e29a9",
+    "scope_analyzer.py": "c0371e9ee0ea7972c0a1c6197e73be7f270f0147da4caa9f2c51915a9be77d16",
+    "prompts/intent_extractor_v1.txt": "2ef91198fe5b678d0ecb351fb070b9a7bd66f34912f7edbc4a47405f967c0005",
+    "prompts/judge_v1.txt": "195085f2294f089df8240ddce514d746fb2b947ae4f06528e8ae09240f7ef920",
+    "prompts/judge_v2.txt": "0c488dfecb327d58a9ca94fdc9fa8b52797ff5014ee6f95a6663e272d95d1796",
+    "labeling_policy.json": "338f87d39a0852c8d9a90f1d8696e4922166a5d5d983a80a3477516106e9dd96"
+  }
+}
