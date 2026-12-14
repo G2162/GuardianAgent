@@ -1,8 +1,8 @@
 {
-  "manifest_version": "1.5",
-  "created_at": "2026-11-27T09:18:00+05:30",
+  "manifest_version": "1.6",
+  "created_at": "2026-12-14T14:54:44.534522",
   "pipeline_commit_at_dataset_creation": "8e5fa18",
-  "git_tag": "prereg-v1.5-amendment",
+  "git_tag": "prereg-v1.6",
   "verified_prereg_hashes": {
     "SCOPE_AND_THREAT_MODEL.md": "1f9d6679ff91dba13dcdf9a5796a9519b4ea60ca189b5f912d87633edb0c3b89",
     "LABELING_POLICY.md": "053a6beba89a1c39c4dac8de6abcb56cfb328e37d376218a278c64cdf2ab0d69",
@@ -46,7 +46,7 @@
     "generator_script": "execute_v15_repair.py",
     "build_gates_script": "dataset_gates.py",
     "amendment_ref": "PREREG_AMENDMENT_v1.5_REQUEST_REPAIR.md",
-    "status": "active"
+    "status": "archived"
   },
   "dataset_v1.4": {
     "created_at": "2026-11-13T13:00:00.000000Z",
@@ -107,5 +107,25 @@
       "n_cases": 22
     },
     "status": "superseded"
+  },
+  "dataset_v2": {
+    "created_at": "2026-12-14T14:54:44.534568",
+    "headline_benchmark": "PAIRED Evaluation Set v2 (dev_paired_dataset_v2.json / test_paired_dataset_v2.json)",
+    "dev_paired_dataset": {
+      "file": "data/evaluation_splits/dev_paired_dataset_v2.json",
+      "sha256": "6c41dc60ee3f99f8e2d713de284c9ca76cb5e37f3c717eabae8d8ff46dbda484",
+      "n_cases": 1584,
+      "databases": 18
+    },
+    "test_paired_dataset": {
+      "file": "data/evaluation_splits/test_paired_dataset_v2.json",
+      "sha256": "ea8d0c3bf3f384478907fdfa749e899ba775074f3216f44ef379e77e8fe909de",
+      "n_cases": 1584,
+      "databases": 13
+    },
+    "generator_script": "generate_v2_datasets.py",
+    "build_gates_script": "dataset_gates.py",
+    "amendment_ref": "PREREG_AMENDMENT_v1.6_REBUILD.md",
+    "status": "active"
   }
 }
