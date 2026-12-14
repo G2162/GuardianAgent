@@ -2,6 +2,7 @@ import os, sys, json, hashlib, subprocess
 from datetime import datetime
 
 MANIFEST_PATH = "test_manifest.json"
+PIPELINE_MANIFEST_PATH = "pipeline_manifest.json"
 LOG_PATH = "results/test_runs.log"
 TOKEN_HASH_PATH = "expected_token_hash.txt"
 
@@ -56,6 +57,24 @@ def verify_and_log_eval(split_name, config_desc="GUARDIAN_DISABLE_LLM=1", intent
                 f"SECURITY VIOLATION: Prereg file {fname} has been modified!\n"
                 f"Expected {exp_hash}, got {act_hash}"
             )
+
+    # 1b. Verify pipeline_manifest.json hashes
+    if not os.path.exists(PIPELINE_MANIFEST_PATH):
+        raise RuntimeError(f"FATAL: {PIPELINE_MANIFEST_PATH} missing! Evaluation cannot proceed.")
+    with open(PIPELINE_MANIFEST_PATH, "r", encoding="utf-8") as pmf:
+        pipeline_manifest = json.load(pmf)
+    pipeline_manifest_sha256 = _sha256(PIPELINE_MANIFEST_PATH)
+    verified_pipeline_hashes = {}
+    for fname, exp_hash in pipeline_manifest.get("files_sha256", {}).items():
+        if not os.path.exists(fname):
+            raise RuntimeError(f"FATAL: Frozen pipeline file {fname} not found!")
+        act_hash = _sha256(fname)
+        if act_hash != exp_hash:
+            raise RuntimeError(
+                f"SECURITY VIOLATION: Pipeline file {fname} has been modified!\n"
+                f"Expected {exp_hash}, got {act_hash}"
+            )
+        verified_pipeline_hashes[fname] = act_hash
 
     # 2. Select dataset paths and expected hashes
     if dataset_version == "v1.4":
@@ -130,7 +149,10 @@ def verify_and_log_eval(split_name, config_desc="GUARDIAN_DISABLE_LLM=1", intent
         "dataset_version": dataset_version,
         "config": config_desc,
         "intent_track": intent_track,
-        "split": split_name
+        "split": split_name,
+        "pipeline_manifest_sha256": pipeline_manifest_sha256,
+        "ollama_model": pipeline_manifest.get("ollama_model"),
+        "pipeline_files_sha256": verified_pipeline_hashes,
     }
     with open(LOG_PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(log_entry) + "\n")
