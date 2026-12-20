@@ -26,3 +26,9 @@ Accordingly:
 - **Why `git reflog` and `PRETEST_AUDIT.md` did not show it:** `git reflog` records branch/HEAD movements (`bfe7ddc -> ffd1afb -> 7b1708d`), not tag updates. `PRETEST_AUDIT.md` §1 ("No tags were moved or recreated in this round") accurately described the `cf828dc` / `f773b5e` round only, but did not flag the earlier force-retag from `531e109` (`bfe7ddc`) to `fba6fb8` (`7b1708d`).
 - **Pipeline file changes (`bfe7ddc..7b1708d`):** Exactly one pipeline module changed between `bfe7ddc` and `7b1708d`: `intent_spec_v2.py` (`56` lines changed: sentinel-safe literal handling and `UNKNOWN` op handling in weighted mode). Non-pipeline files changed in `7b1708d`: `PREREG_FIX_v2.5.md`, `build_v25_final_report.py`, `run_v25_step234_complete.py`, `results/dev_audit/DEV_AUDIT_v2.5_final.md`, and `results/dev_audit/diag_v25_step234.json`.
 - **Policy going forward:** No existing tag will ever be moved or recreated again; `pipeline-v2.5-manifest` is added as a new tag pinning `pipeline_manifest.json`.
+
+---
+
+## Addendum (2026-12-20): Final Evaluation Token Hash Replacement
+
+- The SHA-256 digest in `expected_token_hash.txt` was replaced by the author on `2026-12-20` (recorded in `PREREG_HASHES.json` and `test_manifest.json`, tagged `prereg-token-v2`). No pipeline, data, policy, or prompt file was modified.

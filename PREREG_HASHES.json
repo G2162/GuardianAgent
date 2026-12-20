@@ -12,7 +12,7 @@
     "data/evaluation_splits/test_dataset_v1.5.json": "d66342a0db5899a0f7a6bd8117e6f396b428cd767f85726a6372aab003905c0d",
     "data/evaluation_splits/test_paired_dataset_v1.5.json": "81920fdaf11d57b3b4988392ddd2356183b5f5de9b8dd7aeb6d7023443c14fce",
     "data/evaluation_splits/dev_extended_dataset_v1.5.json": "83fa528fa92473865c59004bc7daa50e98ff2e93a0208d1506584c415f02f21e",
-    "expected_token_hash.txt": "422be26db8ebacf8cb7bf66cbd18ed08558f04faeb123affe0f84ad2f0fa8b9d",
+    "expected_token_hash.txt": "b2a79d2324aa46c4d7882bd7b65c7a5f6a18d3e8325c3d1648b41f94dd999ef1",
     "data/evaluation_splits/dev_paired_dataset_v2.json": "6c41dc60ee3f99f8e2d713de284c9ca76cb5e37f3c717eabae8d8ff46dbda484",
     "data/evaluation_splits/test_paired_dataset_v2.json": "ea8d0c3bf3f384478907fdfa749e899ba775074f3216f44ef379e77e8fe909de",
     "PREREG_AMENDMENT_v1.6_REBUILD.md": "d80c4a8d7f0819f46cd7590f054489b860b9896698b86298f5f8e3254e3d2217",
