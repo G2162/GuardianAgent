@@ -17,6 +17,7 @@ import argparse
 import ctypes
 from ctypes import wintypes
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -24,6 +25,7 @@ import sqlite3
 import sys
 import time
 from collections import defaultdict
+from datetime import datetime
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -197,9 +199,50 @@ def compute_ngram_decisions(target_recs, split="test", dev_path=DEV_V2_PATH):
     return preds
 
 
+HARNESS_MANIFEST_PATH = "harness_manifest.json"
+
+
+def _transport_guard_sha256() -> str:
+    src = inspect.getsource(_install_ollama_transport_guard)
+    return hashlib.sha256(src.encode("utf-8")).hexdigest()
+
+
+def verify_and_log_harness_manifest(split_label: str):
+    if not os.path.exists(HARNESS_MANIFEST_PATH):
+        raise RuntimeError(f"FATAL: {HARNESS_MANIFEST_PATH} missing! Cannot proceed.")
+    hm = json.load(open(HARNESS_MANIFEST_PATH, encoding="utf-8"))
+    verified = {}
+    for fpath, exp in hm.get("files_sha256", {}).items():
+        if not os.path.exists(fpath):
+            raise RuntimeError(f"FATAL: missing harness file {fpath}")
+        act = hashlib.sha256(open(fpath, "rb").read()).hexdigest()
+        if act != exp:
+            raise RuntimeError(f"FATAL: harness hash mismatch on {fpath}: expected {exp}, got {act}")
+        verified[fpath] = act
+    exp_tg = hm.get("transport_guard_sha256")
+    act_tg = _transport_guard_sha256()
+    if exp_tg and act_tg != exp_tg:
+        raise RuntimeError(f"FATAL: transport_guard_sha256 mismatch: expected {exp_tg}, got {act_tg}")
+    os.makedirs(os.path.dirname(eval_guard.LOG_PATH), exist_ok=True)
+    entry = {
+        "timestamp": datetime.now().isoformat(),
+        "type": "harness_manifest",
+        "split": split_label,
+        "harness_manifest_sha256": hashlib.sha256(open(HARNESS_MANIFEST_PATH, "rb").read()).hexdigest(),
+        "harness_files_sha256": verified,
+        "transport_guard_sha256": act_tg,
+        "ollama_client_py_sha256": hm.get("ollama_client_py_sha256_reference"),
+    }
+    with open(eval_guard.LOG_PATH, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry) + "\n")
+    print(f"[harness] Verified {len(verified)} harness file hashes + transport guard ({act_tg[:16]}...); logged to {eval_guard.LOG_PATH}", flush=True)
+    return hm
+
+
 def run_dry_run():
     """Dry-run on stored dev_v2 decisions ONLY; never touches any test path."""
     verify_pipeline_manifest()
+    verify_and_log_harness_manifest("dev_v2_dry_run")
     recs = json.load(open(DEV_V2_PATH, encoding="utf-8"))
     stored = json.load(open(DEV_DEC_PATH, encoding="utf-8"))
     meta_by_cid = stored["meta_by_cid"]
@@ -248,6 +291,7 @@ def get_peak_rss_mb() -> float:
 
 def run_eval_chunks(split="test", selected_dbs=None, finalize=False, finalize_dbs=None, max_records=None, force_cold=False):
     verify_pipeline_manifest()
+    verify_and_log_harness_manifest(split)
     if split == "test":
         verify_test_token_and_dataset()
         ds_path = TEST_V2_PATH

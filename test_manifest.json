@@ -128,6 +128,6 @@
     "amendment_ref": "PREREG_AMENDMENT_v1.6_REBUILD.md",
     "status": "active",
     "expected_token_hash_file": "expected_token_hash.txt",
-    "expected_token_hash_sha256": "b2a79d2324aa46c4d7882bd7b65c7a5f6a18d3e8325c3d1648b41f94dd999ef1"
+    "expected_token_hash_sha256": "db3a544df7f0d8dd14e293492bd3c359b21963bc09ba180968efae43cbf85144"
   }
 }

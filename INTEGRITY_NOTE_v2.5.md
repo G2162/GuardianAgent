@@ -32,3 +32,15 @@ Accordingly:
 ## Addendum (2026-12-20): Final Evaluation Token Hash Replacement
 
 - The SHA-256 digest in `expected_token_hash.txt` was replaced by the author on `2026-12-20` (recorded in `PREREG_HASHES.json` and `test_manifest.json`, tagged `prereg-token-v2`). No pipeline, data, policy, or prompt file was modified.
+- Later on `2026-12-20`, the author replaced `expected_token_hash.txt` with a new SHA-256 digest (`db3a544df7f0d8dd14e293492bd3c359b21963bc09ba180968efae43cbf85144` file SHA-256; recorded in `PREREG_HASHES.json` and `test_manifest.json`). Per the no-tag-movement policy, existing tag `prereg-token-v2` (`0c29d53`) was **not** moved; the new commit is tagged `harness-final` (alongside `prereg-token-v3`). No pipeline, data, policy, or prompt file was modified.
+
+---
+
+## Addendum (2026-12-20): Harness Pinning & In-Memory Ollama Transport Guard
+
+- **In-memory Ollama transport guard (`run_test_eval._install_ollama_transport_guard`):** Wraps `ollama_client.call_ollama` in memory at runtime. When a transport error (`Timeout`, HTTP error, connection reset) occurs, it immediately deletes any poisoned cache file written by `ollama_client.py` and raises `RuntimeError` so no wrong decision is stored and the chunk can resume cleanly. Legitimate `JSONDecodeError` model outputs pass through unchanged.
+- **`ollama_client.py` unchanged:** `ollama_client.py` itself was **not** modified (SHA-256 reference: `65ee5314019d5ecff91130bdd69a54ef656026f67f3f2629f11233591ddd2cf5`, pinned in `harness_manifest.json`).
+- **Commits modifying `run_test_eval.py` after `prereg-test-protocol` (`a8d0371`):**
+  1. `6a7cf3f`: Initial creation of `run_test_eval.py` (resumable per-DB runner, manifest/token/dataset checks, shared `eval_analysis.py`, verified `dev_v2` dry-run).
+  2. `38adf01`: Replaced `compute_ngram_oof_decisions()` with shared `compute_ngram_decisions()` (fits n-gram classifier strictly on `dev_v2 PAIRS-ONLY` for both `dev_v2` and `test_v2`), added `--split dev_v2` smoke mode, `.partial.json` atomic mid-chunk resume, Windows peak RSS (`K32GetProcessMemoryInfo`), Ollama down/digest checks, and `_install_ollama_transport_guard()`.
+  3. **`harness-final` commit (this commit):** Added `harness_manifest.json` verification and logging of harness + transport guard hashes to `results/test_runs.log` at the start of every run (next to the pipeline manifest check).
