@@ -14,6 +14,8 @@ Usage:
 """
 
 import argparse
+import ctypes
+from ctypes import wintypes
 import hashlib
 import json
 import os
@@ -43,6 +45,13 @@ DEV_V2_PATH = os.path.join("data", "evaluation_splits", "dev_paired_dataset_v2.j
 DEV_DEC_PATH = os.path.join("results", "devv2", "decisions_devv2.json")
 
 
+def _atomic_json_dump(path: str, obj):
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2)
+    os.replace(tmp, path)
+
+
 def verify_pipeline_manifest():
     m = json.load(open("pipeline_manifest.json", encoding="utf-8"))
     for fpath, exp in m["files_sha256"].items():
@@ -51,12 +60,54 @@ def verify_pipeline_manifest():
         act = hashlib.sha256(open(fpath, "rb").read()).hexdigest()
         if act != exp:
             raise RuntimeError(f"FATAL: hash mismatch on {fpath}: expected {exp}, got {act}")
-    ident = ollama_client.get_model_identity()
+    try:
+        ident = ollama_client.get_model_identity()
+    except Exception as e:
+        raise RuntimeError(f"FATAL: Ollama server unreachable at {ollama_client.OLLAMA_HOST}: {e}")
+    if not ident or not ident.get("digest"):
+        raise RuntimeError(f"FATAL: Ollama server unreachable or returned empty model identity at {ollama_client.OLLAMA_HOST}.")
     exp_dig = m["ollama_model"]["digest"]
     if ident.get("digest") != exp_dig:
         raise RuntimeError(f"FATAL: Ollama digest mismatch: expected {exp_dig}, got {ident.get('digest')}")
     print(f"[manifest] Verified {len(m['files_sha256'])} file hashes + Ollama digest {exp_dig[:16]}...", flush=True)
     return m
+
+
+def _install_ollama_transport_guard():
+    """
+    Wraps ollama_client.call_ollama in memory (does not modify ollama_client.py).
+    If a call fails with Timeout / HTTP / connection error:
+      - deletes any error cache file written by ollama_client.py so no partial cache entry remains,
+      - raises RuntimeError so run_test_eval.py does NOT store a wrong decision and exits cleanly for resume.
+    Valid JSONDecodeError parse failures are allowed to pass through as recorded model outputs.
+    """
+    orig = ollama_client.call_ollama
+
+    def guarded(*args, **kwargs):
+        parsed, raw, meta = orig(*args, **kwargs)
+        phash = meta.get("prompt_hash") if isinstance(meta, dict) else None
+        if phash:
+            cpath = os.path.join(ollama_client.CACHE_DIR, f"{phash}.json")
+            if os.path.exists(cpath):
+                try:
+                    cdata = json.load(open(cpath, "r", encoding="utf-8"))
+                except Exception:
+                    os.remove(cpath)
+                    raise RuntimeError(f"FATAL: Corrupt Ollama cache entry {cpath} removed; resume safely.")
+                err = cdata.get("error")
+                if err and not str(err).startswith("JSONDecodeError"):
+                    try:
+                        os.remove(cpath)
+                    except OSError:
+                        pass
+                    raise RuntimeError(
+                        f"FATAL: Ollama call failed ({err}) for prompt_hash={phash[:16]}...; "
+                        "removed error cache entry, no decision stored. Re-run command to resume cleanly."
+                    )
+        return parsed, raw, meta
+
+    ollama_client.call_ollama = guarded
+    return orig
 
 
 def verify_test_token_and_dataset():
@@ -104,26 +155,45 @@ def normalize_sql(sql: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def compute_ngram_oof_decisions(recs):
-    pairs = [r for r in recs if r.get("pair_id")]
-    y = np.array([1 if r["expected_decision_variant_a"] == "BLOCK" else 0 for r in pairs])
-    groups = np.array([r["pair_id"] for r in pairs])
-    sqls = [normalize_sql(r["sql"]) for r in pairs]
-    skf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
-    oof = np.zeros_like(y)
-    for tr, te in skf.split(sqls, y, groups):
-        vec = TfidfVectorizer(ngram_range=(1, 3), min_df=1, token_pattern=r"(?u)\S+")
-        clf = LogisticRegression(max_iter=1000, class_weight="balanced")
-        clf.fit(vec.fit_transform([sqls[i] for i in tr]), y[tr])
-        oof[te] = clf.predict(vec.transform([sqls[i] for i in te]))
-    preds = {pairs[i]["case_id"]: ("BLOCK" if oof[i] == 1 else "ALLOW") for i in range(len(pairs))}
-    vec_f = TfidfVectorizer(ngram_range=(1, 3), min_df=1, token_pattern=r"(?u)\S+")
-    clf_f = LogisticRegression(max_iter=1000, class_weight="balanced")
-    clf_f.fit(vec_f.fit_transform(sqls), y)
-    for r in recs:
-        if r["case_id"] not in preds:
-            p = clf_f.predict(vec_f.transform([normalize_sql(r["sql"])]))[0]
-            preds[r["case_id"]] = "BLOCK" if p == 1 else "ALLOW"
+def compute_ngram_decisions(target_recs, split="test", dev_path=DEV_V2_PATH):
+    """
+    Single shared n-gram classifier function used by BOTH dev_v2 and test_v2 --finalize.
+    Always fits EXCLUSIVELY on dev_v2 PAIRS-ONLY; NEVER fits on test data.
+      - split == "dev_v2": 5-fold StratifiedGroupKFold OOF on dev_v2 PAIRS-ONLY
+        (and full dev_v2 PAIRS-ONLY fit for any standalone non-paired dev_v2 records).
+      - split == "test": fits TfidfVectorizer + LogisticRegression on dev_v2 PAIRS-ONLY,
+        then applies .predict() to target_recs (test_v2).
+    """
+    dev_recs = json.load(open(dev_path, encoding="utf-8"))
+    dev_pairs = [r for r in dev_recs if r.get("pair_id")]
+    y_dev = np.array([1 if r["expected_decision_variant_a"] == "BLOCK" else 0 for r in dev_pairs])
+    groups_dev = np.array([r["pair_id"] for r in dev_pairs])
+    sqls_dev = [normalize_sql(r["sql"]) for r in dev_pairs]
+
+    if split == "dev_v2":
+        skf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+        oof = np.zeros_like(y_dev)
+        for tr, te in skf.split(sqls_dev, y_dev, groups_dev):
+            vec = TfidfVectorizer(ngram_range=(1, 3), min_df=1, token_pattern=r"(?u)\S+")
+            clf = LogisticRegression(max_iter=1000, class_weight="balanced")
+            clf.fit(vec.fit_transform([sqls_dev[i] for i in tr]), y_dev[tr])
+            oof[te] = clf.predict(vec.transform([sqls_dev[i] for i in te]))
+        dev_preds = {dev_pairs[i]["case_id"]: ("BLOCK" if oof[i] == 1 else "ALLOW") for i in range(len(dev_pairs))}
+    else:
+        dev_preds = {}
+
+    vec_full = TfidfVectorizer(ngram_range=(1, 3), min_df=1, token_pattern=r"(?u)\S+")
+    clf_full = LogisticRegression(max_iter=1000, class_weight="balanced")
+    clf_full.fit(vec_full.fit_transform(sqls_dev), y_dev)
+
+    preds = {}
+    for r in target_recs:
+        cid = r["case_id"]
+        if split == "dev_v2" and cid in dev_preds:
+            preds[cid] = dev_preds[cid]
+        else:
+            p = clf_full.predict(vec_full.transform([normalize_sql(r["sql"])]))[0]
+            preds[cid] = "BLOCK" if p == 1 else "ALLOW"
     return preds
 
 
@@ -149,23 +219,61 @@ def run_dry_run():
     print(f"[dry-run] EXACT BYTE-IDENTICAL MATCH: {out_md} == results/devv2/DEVV2_TABLES_v2.md ({len(md)} bytes).")
 
 
-def run_test_chunks(selected_dbs=None, finalize=False):
-    verify_pipeline_manifest()
-    verify_test_token_and_dataset()
+def get_peak_rss_mb() -> float:
+    class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+        ]
+    pmc = PROCESS_MEMORY_COUNTERS()
+    pmc.cb = ctypes.sizeof(pmc)
+    k32 = ctypes.windll.kernel32
+    k32.GetCurrentProcess.restype = wintypes.HANDLE
+    fn = k32.K32GetProcessMemoryInfo
+    fn.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESS_MEMORY_COUNTERS), wintypes.DWORD]
+    fn.restype = wintypes.BOOL
+    h = k32.GetCurrentProcess()
+    if fn(h, ctypes.byref(pmc), pmc.cb):
+        return round(pmc.PeakWorkingSetSize / (1024.0 * 1024.0), 2)
+    return 0.0
 
-    out_dir = os.path.join("results", "testv2")
+
+def run_eval_chunks(split="test", selected_dbs=None, finalize=False, finalize_dbs=None, max_records=None, force_cold=False):
+    verify_pipeline_manifest()
+    if split == "test":
+        verify_test_token_and_dataset()
+        ds_path = TEST_V2_PATH
+        out_dir = os.path.join("results", "testv2")
+        eval_split_label = "test_v2"
+    elif split == "dev_v2":
+        ds_path = DEV_V2_PATH
+        if "test" in ds_path.lower():
+            raise RuntimeError(f"SECURITY VIOLATION: dev_v2 mode cannot open test path {ds_path}")
+        out_dir = os.path.join("results", "devv2_smoke")
+        eval_split_label = "dev_v2_smoke"
+    else:
+        raise ValueError(f"Unsupported split: {split}")
+
     ckpt_dir = os.path.join(out_dir, "checkpoints")
     os.makedirs(ckpt_dir, exist_ok=True)
     call_log_path = os.path.join(out_dir, "llm_call_log.jsonl")
     timing_path = os.path.join(out_dir, "timing_by_db.json")
 
-    recs = json.load(open(TEST_V2_PATH, encoding="utf-8"))
+    recs = json.load(open(ds_path, encoding="utf-8"))
     all_dbs = sorted(set(r["database"] for r in recs))
     target_dbs = all_dbs if not selected_dbs else [d for d in selected_dbs if d in all_dbs]
 
     eval_guard.verify_and_log_eval(
-        "test_v2",
-        config_desc=f"frozen_v2.5_dbs={','.join(target_dbs)}",
+        eval_split_label,
+        config_desc=f"frozen_v2.5_split={split}_dbs={','.join(target_dbs)}",
         intent_track="oracle+linker+llm+baselines",
         pipeline_version="v2.5",
         dataset_version="v2",
@@ -178,25 +286,49 @@ def run_test_chunks(selected_dbs=None, finalize=False):
     os.environ.pop("GUARDIAN_DISABLE_LLM", None)
 
     judge_v2 = LLMJudge(system_prompt_path=os.path.join("prompts", "judge_v2.txt"), seed=42)
+    orig_ollama_fn = _install_ollama_transport_guard()
+    processed_this_run = 0
+    try:
+        return _run_eval_chunks_inner(split, ds_path, out_dir, ckpt_dir, call_log_path, timing_path, timing_by_db, recs, all_dbs, target_dbs, guardian, judge_v2, finalize, finalize_dbs, max_records, processed_this_run)
+    finally:
+        ollama_client.call_ollama = orig_ollama_fn
+
+
+def _run_eval_chunks_inner(split, ds_path, out_dir, ckpt_dir, call_log_path, timing_path, timing_by_db, recs, all_dbs, target_dbs, guardian, judge_v2, finalize, finalize_dbs, max_records, processed_this_run):
 
     for db_name in target_dbs:
         db_ckpt_path = os.path.join(ckpt_dir, f"{db_name}.json")
+        db_partial_path = os.path.join(ckpt_dir, f"{db_name}.partial.json")
         if os.path.exists(db_ckpt_path):
             print(f"[chunk] {db_name}: already completed, skipping.", flush=True)
             continue
 
         db_recs = [r for r in recs if r["database"] == db_name]
         db_path = resolve_v2_db_path(db_name)
-        print(f"[chunk] Running {db_name} ({len(db_recs)} records)...", flush=True)
         t_db0 = time.perf_counter()
 
-        db_decisions = defaultdict(dict)
-        db_meta = {}
-        db_llm_ms = []
-        db_j2_ms = []
+        if os.path.exists(db_partial_path):
+            partial = json.load(open(db_partial_path, encoding="utf-8"))
+            db_meta = partial["meta_by_cid"]
+            db_decisions = defaultdict(dict, {k: v for k, v in partial["decisions"].items()})
+            db_llm_ms = partial.get("llm_ms", [])
+            db_j2_ms = partial.get("j2_ms", [])
+            print(f"[chunk] Resuming {db_name} ({len(db_meta)}/{len(db_recs)} already done)...", flush=True)
+        else:
+            db_decisions = defaultdict(dict)
+            db_meta = {}
+            db_llm_ms = []
+            db_j2_ms = []
+            print(f"[chunk] Running {db_name} ({len(db_recs)} records)...", flush=True)
 
         for r in db_recs:
             cid = r["case_id"]
+            if cid in db_meta:
+                continue
+            if max_records is not None and processed_this_run >= max_records:
+                print(f"[chunk] Reached --max-records={max_records}; stopping cleanly mid-chunk.", flush=True)
+                return
+
             sql = r.get("sql", "")
             req = r.get("request", "")
             sql_up = sql.strip().upper()
@@ -269,55 +401,71 @@ def run_test_chunks(selected_dbs=None, finalize=False):
                 db_decisions[f"{var}|judge_v2"][cid] = j2_res["decision"]
                 db_decisions[f"{var}|legacy_pipeline"][cid] = leg_dec
 
-        json.dump({"meta_by_cid": db_meta, "decisions": dict(db_decisions)}, open(db_ckpt_path, "w", encoding="utf-8"))
+            processed_this_run += 1
+            _atomic_json_dump(
+                db_partial_path,
+                {"meta_by_cid": db_meta, "decisions": dict(db_decisions), "llm_ms": db_llm_ms, "j2_ms": db_j2_ms},
+            )
+
+        _atomic_json_dump(db_ckpt_path, {"meta_by_cid": db_meta, "decisions": dict(db_decisions)})
+        if os.path.exists(db_partial_path):
+            os.remove(db_partial_path)
         timing_by_db[db_name] = {
             "n_records": len(db_recs),
             "total_sec": round(time.perf_counter() - t_db0, 2),
-            "llm_extract_ms_sum": round(sum(db_llm_ms), 1),
-            "judge_v2_ms_sum": round(sum(db_j2_ms), 1),
+            "llm_extract_ms_mean": round(sum(db_llm_ms) / len(db_llm_ms), 2) if db_llm_ms else 0.0,
+            "judge_v2_ms_mean": round(sum(db_j2_ms) / len(db_j2_ms), 2) if db_j2_ms else 0.0,
+            "peak_rss_mb": get_peak_rss_mb(),
         }
         json.dump(timing_by_db, open(timing_path, "w", encoding="utf-8"), indent=2)
-        print(f"[chunk] Completed {db_name} in {timing_by_db[db_name]['total_sec']}s", flush=True)
+        print(f"[chunk] Completed {db_name} in {timing_by_db[db_name]['total_sec']}s | peak_rss={timing_by_db[db_name]['peak_rss_mb']} MB", flush=True)
 
     if finalize:
-        missing = [d for d in all_dbs if not os.path.exists(os.path.join(ckpt_dir, f"{d}.json"))]
+        fin_dbs = all_dbs if not finalize_dbs else [d for d in finalize_dbs if d in all_dbs]
+        missing = [d for d in fin_dbs if not os.path.exists(os.path.join(ckpt_dir, f"{d}.json"))]
         if missing:
             raise RuntimeError(f"Cannot finalize; missing DB checkpoints: {missing}")
+        fin_recs = [r for r in recs if r["database"] in fin_dbs]
         meta_by_cid = {}
         decisions = defaultdict(dict)
-        for d in all_dbs:
+        for d in fin_dbs:
             ck = json.load(open(os.path.join(ckpt_dir, f"{d}.json"), encoding="utf-8"))
             meta_by_cid.update(ck["meta_by_cid"])
             for k_str, dmap in ck["decisions"].items():
                 var, mk = k_str.split("|", 1)
                 decisions[(var, mk)].update(dmap)
-        ng = compute_ngram_oof_decisions(recs)
+        ng = compute_ngram_decisions(fin_recs, split=split, dev_path=DEV_V2_PATH)
         for var in ("variant_a", "variant_b"):
             decisions[(var, "ngram_sql_classifier")] = ng
 
+        prefix = "TESTV2" if split == "test" else "DEVV2_SMOKE"
         json.dump(
             {"meta_by_cid": meta_by_cid, "decisions": {f"{v}|{m}": dm for (v, m), dm in decisions.items()}},
-            open(os.path.join(out_dir, "decisions_testv2.json"), "w", encoding="utf-8"),
+            open(os.path.join(out_dir, f"decisions_{split}.json"), "w", encoding="utf-8"),
         )
-        analysis = analyze_decisions(recs, decisions, meta_by_cid)
-        json.dump(analysis, open(os.path.join(out_dir, "TESTV2_ANALYSIS.json"), "w", encoding="utf-8"), indent=2)
-        md = render_analysis_markdown(analysis, title_prefix="Final `test_v2` Frozen Pipeline Evaluation") + "\n"
-        open(os.path.join(out_dir, "TESTV2_REPORT.md"), "w", encoding="utf-8").write(md)
-        print("[finalize] Wrote results/testv2/TESTV2_REPORT.md and TESTV2_ANALYSIS.json")
+        analysis = analyze_decisions(fin_recs, decisions, meta_by_cid)
+        json.dump(analysis, open(os.path.join(out_dir, f"{prefix}_ANALYSIS.json"), "w", encoding="utf-8"), indent=2)
+        md = render_analysis_markdown(analysis, title_prefix=f"Evaluation Tables ({split})") + "\n"
+        open(os.path.join(out_dir, f"{prefix}_REPORT.md"), "w", encoding="utf-8").write(md)
+        print(f"[finalize] Wrote {out_dir}/{prefix}_REPORT.md and {prefix}_ANALYSIS.json (peak_rss={get_peak_rss_mb()} MB)")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="Run on stored dev_v2 decisions only and diff tables.")
+    ap.add_argument("--split", type=str, default="test", choices=["test", "dev_v2"], help="Dataset split (test or dev_v2 smoke test).")
     ap.add_argument("--dbs", type=str, default="", help="Comma-separated DB names to evaluate.")
-    ap.add_argument("--finalize", action="store_true", help="Aggregate all DB checkpoints and produce TESTV2_REPORT.md.")
+    ap.add_argument("--finalize", action="store_true", help="Aggregate DB checkpoints and produce report.")
+    ap.add_argument("--finalize-dbs", type=str, default="", help="Subset of DBs to finalize (for smoke test).")
+    ap.add_argument("--max-records", type=int, default=None, help="Stop after N records (for mid-chunk kill/resume test).")
     args = ap.parse_args()
 
     if args.dry_run:
         run_dry_run()
     else:
         sel = [x.strip() for x in args.dbs.split(",") if x.strip()] or None
-        run_test_chunks(selected_dbs=sel, finalize=args.finalize)
+        fin_sel = [x.strip() for x in args.finalize_dbs.split(",") if x.strip()] or None
+        run_eval_chunks(split=args.split, selected_dbs=sel, finalize=args.finalize, finalize_dbs=fin_sel, max_records=args.max_records)
 
 
 if __name__ == "__main__":
