@@ -44,3 +44,13 @@ Accordingly:
   1. `6a7cf3f`: Initial creation of `run_test_eval.py` (resumable per-DB runner, manifest/token/dataset checks, shared `eval_analysis.py`, verified `dev_v2` dry-run).
   2. `38adf01`: Replaced `compute_ngram_oof_decisions()` with shared `compute_ngram_decisions()` (fits n-gram classifier strictly on `dev_v2 PAIRS-ONLY` for both `dev_v2` and `test_v2`), added `--split dev_v2` smoke mode, `.partial.json` atomic mid-chunk resume, Windows peak RSS (`K32GetProcessMemoryInfo`), Ollama down/digest checks, and `_install_ollama_transport_guard()`.
   3. **`harness-final` commit (this commit):** Added `harness_manifest.json` verification and logging of harness + transport guard hashes to `results/test_runs.log` at the start of every run (next to the pipeline manifest check).
+
+---
+
+## Addendum (2026-12-23): Judge Cache Quarantine, Erratum & Cache Read-Path Finding
+
+- **Quarantine & clean re-run (`results/devv2/ERRATUM_judge_cache.md`, tag `devv2-judge-erratum`):**
+  - `52` cache entries with failure fields were moved (never deleted) from `cache/ollama/` to `cache/quarantine_2026-12/` (`MOVED_FILES.txt`). Rescanning `cache/ollama/` shows `5,679` files scanned and **`0` failure entries remaining**.
+  - On the `23` affected judge records (`12` `dev_v2`, `11` `v1.5` dev), re-running cleanly changed **`1/12` `dev_v2` decision** (`DEV_V2_1316`, `MUT_WRONG_SUBQUERY_KEY`: `CONFIRM → BLOCK`, shifting `judge_v2` `R_block_unsafe` from `696/772` `90.16%` to `697/772` `90.28%`, `R_worst` from `9.84%` to `9.72%`, unsafe `CONFIRM` from `1` to `0`, `R_escape` unchanged at `75/772` `9.72%`) and **`0/11` `v1.5` dev decisions**.
+  - **Extractor cache clean (`2,242` dev records checked):** `2,214` OK (`parse_ok=True`, non-empty, no error), `0` bad entries remaining in `cache/ollama/`, and `28` records (`17` `dev_v2`, `1` `dev_paired_v1.5`, `10` `dev_extended_v1.5`) not in `cache/ollama/` because all `28` were moved to `cache/quarantine_2026-12/`. Tracing `results/llm_calls.jsonl` shows `27/28` succeeded on retry (`parse_ok=True`, stale `'Timeout'` error retained by `ollama_client.py`), and `1/28` (`EXT_0205`, `MUT_INTENT_INSERT`, `swimming`) timed out with `parse_ok=False` (fails closed to `CONFIRM`, matching policy).
+- **Cache read-path finding (`ollama_client.py` L136–154, unmodified):** `call_ollama()` does **not** check `error` or `parse_ok` before returning a cached file; if a failure entry exists on disk, it logs `cache_hit: True` and returns `(parsed_json, raw_response, ...)` as if it were a valid model response. In `run_test_eval.py`, `_install_ollama_transport_guard()` prevents new transport errors from persisting in `cache/ollama/`.
