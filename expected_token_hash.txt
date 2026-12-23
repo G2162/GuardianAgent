@@ -3,5 +3,5 @@
 # To generate a new token and hash:
 #   python -c "import secrets, hashlib; t=secrets.token_hex(32); print('TOKEN:', t); print('HASH:', hashlib.sha256(t.encode()).hexdigest())"
 # Then set in your environment: $env:GUARDIAN_FINAL_EVAL_TOKEN = "<TOKEN>"
-c33412bd350de359f27500cbe99640f370e981a97e5388969f98bca6a884e9fd
+d5766410b72abc247b3dfc94da756918c3f67c52bccc50a359652c951d2ea030
 
