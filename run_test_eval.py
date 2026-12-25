@@ -78,12 +78,18 @@ def verify_pipeline_manifest():
 def _install_ollama_transport_guard():
     """
     Wraps ollama_client.call_ollama in memory (does not modify ollama_client.py).
-    If a call fails with Timeout / HTTP / connection error:
-      - deletes any error cache file written by ollama_client.py so no partial cache entry remains,
-      - raises RuntimeError so run_test_eval.py does NOT store a wrong decision and exits cleanly for resume.
-    Valid JSONDecodeError parse failures are allowed to pass through as recorded model outputs.
+    Classifies cached results after each call:
+      - corrupt cache file: delete and raise RuntimeError.
+      - JSONDecodeError pass-through: allowed through as a recorded model output.
+      - true failure (parsed is None, parse_ok is False, empty raw_response, or
+        non-JSON raw_response): delete cache entry and raise RuntimeError so no
+        decision is stored and the chunk can resume cleanly.
+      - stale error string (error is set, but parse_ok is True, raw_response is
+        non-empty valid JSON, and parsed is a dict): keep cache entry, do not
+        raise, and log to results/stale_error_calls.log.
     """
     orig = ollama_client.call_ollama
+    stale_log_path = os.path.join("results", "stale_error_calls.log")
 
     def guarded(*args, **kwargs):
         parsed, raw, meta = orig(*args, **kwargs)
@@ -94,18 +100,54 @@ def _install_ollama_transport_guard():
                 try:
                     cdata = json.load(open(cpath, "r", encoding="utf-8"))
                 except Exception:
-                    os.remove(cpath)
+                    try:
+                        os.remove(cpath)
+                    except OSError:
+                        pass
                     raise RuntimeError(f"FATAL: Corrupt Ollama cache entry {cpath} removed; resume safely.")
+
                 err = cdata.get("error")
-                if err and not str(err).startswith("JSONDecodeError"):
+                if err and str(err).startswith("JSONDecodeError"):
+                    return parsed, raw, meta
+
+                raw_str = str(cdata.get("raw_response", ""))
+                raw_nonempty = bool(raw_str.strip())
+                raw_is_json = False
+                if raw_nonempty:
+                    try:
+                        json.loads(raw_str)
+                        raw_is_json = True
+                    except Exception:
+                        raw_is_json = False
+
+                parse_ok = bool(cdata.get("parse_ok", False))
+                is_true_failure = (
+                    parsed is None
+                    or not parse_ok
+                    or not raw_nonempty
+                    or not raw_is_json
+                )
+
+                if is_true_failure:
                     try:
                         os.remove(cpath)
                     except OSError:
                         pass
                     raise RuntimeError(
-                        f"FATAL: Ollama call failed ({err}) for prompt_hash={phash[:16]}...; "
+                        f"FATAL: Ollama call failed ({err or 'invalid/empty response'}) for prompt_hash={phash[:16]}...; "
                         "removed error cache entry, no decision stored. Re-run command to resume cleanly."
                     )
+
+                if err and parse_ok and raw_nonempty and raw_is_json and isinstance(parsed, dict):
+                    os.makedirs(os.path.dirname(stale_log_path), exist_ok=True)
+                    entry = {
+                        "timestamp": datetime.now().isoformat(),
+                        "prompt_hash_prefix": phash[:16],
+                        "error": str(err),
+                        "latency_sec": cdata.get("latency_sec", meta.get("latency_sec") if isinstance(meta, dict) else None),
+                    }
+                    with open(stale_log_path, "a", encoding="utf-8") as sf:
+                        sf.write(json.dumps(entry) + "\n")
         return parsed, raw, meta
 
     ollama_client.call_ollama = guarded

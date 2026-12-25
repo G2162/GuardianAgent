@@ -60,3 +60,12 @@ Accordingly:
 ## Addendum (2026-12-23): Final Evaluation Token Hash Replacement (`prereg-token-v4`)
 
 - The earlier token hash in `expected_token_hash.txt` was replaced by the author because the original token was not retained. No test path was read or run before this change. Updated SHA-256 file hashes are recorded in `PREREG_HASHES.json` and `test_manifest.json` (tagged `prereg-token-v4`; no existing tag moved). Neither `pipeline_manifest.json` nor `harness_manifest.json` includes `expected_token_hash.txt`.
+
+---
+
+## Addendum (2026-12-25): Transport Guard Stale-Error Fix (`harness-final-v2`)
+
+- **Cause:** In `run_test_eval._install_ollama_transport_guard()` (introduced in `38adf01`, pinned in `harness-final` / `5332451`), any non-`JSONDecodeError` `error` field in the cached Ollama JSON caused the guard to delete the cache entry and raise `RuntimeError` — even when `ollama_client.py` had succeeded on an internal retry (`parse_ok=True`, valid non-empty JSON `raw_response`, valid `parsed_json` dict), retaining a stale error string from an earlier failed attempt (confirmed via `results/llm_calls.jsonl`, prompt hash prefix `5820bf889b9eb17c`).
+- **Fix (`run_test_eval.py` only; `ollama_client.py` unchanged):** `_install_ollama_transport_guard()` now classifies each cached result: corrupt cache files are deleted and raise; `JSONDecodeError` passes through; **true failures** (`parsed is None`, `parse_ok=False`, empty or non-JSON `raw_response`) delete the cache entry and raise `RuntimeError`; **stale error strings** (error set with `parse_ok=True`, non-empty valid JSON `raw_response`, valid `dict` `parsed`) keep the cache entry, do not raise, and log to `results/stale_error_calls.log`.
+- **Impact disclosure:** Two `test_v2` run attempts aborted on this harness bug before any decision was stored; **no test result existed when the harness was changed**.
+- **Commits:** Prior harness commit `5332451` (`harness-final`), updated by this commit (`harness-final-v2`) with regenerated `harness_manifest.json` (`run_test_eval.py` and `transport_guard_sha256` updated; `ollama_client.py` SHA-256 unchanged at `65ee5314019d5ecff91130bdd69a54ef656026f67f3f2629f11233591ddd2cf5`).

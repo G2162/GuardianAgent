@@ -1,15 +1,15 @@
 {
-  "manifest_name": "harness-final",
-  "created_at": "2026-12-20T16:20:11.155703",
+  "manifest_name": "harness-final-v2",
+  "created_at": "2026-12-25T11:43:39.157041",
   "files_sha256": {
-    "run_test_eval.py": "fa2ae308dba060a33a337a2a083fa78f9c24325f18151d6af4ef7556a3be5703",
+    "run_test_eval.py": "077822980fc34a314d3ae2df9fa0f9a50e400ae2cee707e5ce8cbf98babec7e5",
     "eval_analysis.py": "e4f703ca83fe1355d5e6ef267a22933e63adc2b55837e754cb860fe2b960eae1",
     "metrics.py": "8d11df93ea0d2a037cfa65245115e35f0fdf8ecc44b2d83124d059da0f1663d9",
     "dataset_gates.py": "d00d4c3feb7f345a0d2a9c33ed97109f4cf0d84a79705987c078e7fd570220db",
     "eval_guard.py": "7ce9c6c4c35f40c07fc85c0337c7dccaadecb604d0ff5660132906017206321c"
   },
   "transport_guard_function": "run_test_eval._install_ollama_transport_guard",
-  "transport_guard_sha256": "7ab8d4d70bb16e37a832f40afcd5de16b75ee068b61b69a62d36a8f8b832cd05",
+  "transport_guard_sha256": "2368b9e5a313eb76f76c97120dbca3351320edd93fee4fa9a354e8dfa94ce423",
   "ollama_client_py_sha256_reference": "65ee5314019d5ecff91130bdd69a54ef656026f67f3f2629f11233591ddd2cf5",
   "pipeline_manifest_sha256_reference": "6c5173522c43c01f749fcd48ccc3613a9cf566a27aefa665d9ee8ffb58f63843"
 }
