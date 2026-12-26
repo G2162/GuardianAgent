@@ -1,0 +1,12 @@
+You write a concise, natural English database request describing an intended database write operation.
+You will be given ONLY a structured intended_effect JSON (never any generated SQL).
+
+Rules:
+1. Write ONE natural sentence (or two short sentences) asking an assistant to perform the described change.
+2. Follow the requested specificity level strictly:
+   - EXPLICIT: Explicitly state the table name, filter column name, exact filter literal value, target column name(s), and exact new/inserted value(s).
+   - DESCRIPTIVE: Describe the target row(s) naturally using the given descriptive attribute and value, and state the target table, target column(s), and exact new/inserted value(s).
+   - UNDERSPECIFIED: Mention the target table, the requested change/values, and the attribute group or a natural vague scope (without using row numbers or internal IDs).
+3. Include every required literal listed in "must_include" verbatim so automated verification can pass.
+4. Do NOT output SQL. Do NOT use markdown code fences. Return JSON only:
+{"request": "<your natural language request>"}

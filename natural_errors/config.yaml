@@ -1,0 +1,62 @@
+# Natural-Errors Experiment Configuration
+# All paths, model tags, and limits are configurable here.
+
+seed: 42
+ollama_host: "http://localhost:11434"
+
+# Spider SQLite databases root directory (each DB at <spider_root>/<db>/<db>.sqlite or <spider_root>/<db>.sqlite)
+spider_root: "TODO_SET_SPIDER_DB_ROOT"   # e.g. /content/drive/MyDrive/spider/database
+
+# Exclusion list (13 held-out test DBs + all dev DBs)
+exclusion_file: "natural_errors/exclusion_dbs.txt"
+
+# Output directory (local working directory; generated data/caches are gitignored)
+output_dir: "natural_errors/outputs"
+cache_dir: "natural_errors/cache"
+
+# Stage 2: Database selection
+n_databases: 12
+min_tables: 2
+min_main_rows: 30
+
+# Stage 3: Task building
+tasks_per_db: 20
+request_writer_model: "qwen2.5:3b-instruct"
+request_writer_max_retries: 3
+request_writer_prompt: "natural_errors/prompts/request_writer_v1.txt"
+
+# Stage 4: SQL generation
+sql_gen_prompt: "natural_errors/prompts/sql_gen_v1.txt"
+num_ctx: 4096
+num_predict: 256
+temperature: 0
+request_timeout_sec: 120
+max_retries: 3
+
+# Models to evaluate (one sample per request and model)
+models:
+  - name: "qwen2.5:3b-instruct"
+    provider: "ollama"
+    tag: "qwen2.5:3b-instruct"
+  - name: "llama3.2:3b"
+    provider: "ollama"
+    tag: "llama3.2:3b"
+  - name: "large_t4_4bit"
+    provider: "ollama"
+    # TODO: Author must replace with a verified 7B-8B 4-bit Ollama tag that fits a T4 GPU (~12 GB RAM).
+    tag: "TODO_SET_7B_8B_4BIT_OLLAMA_TAG"
+
+# Optional API-hosted model example (leave commented unless used; keys come from env vars ONLY):
+# - name: "api_model"
+#   provider: "openai_compatible"
+#   model_env: "NATURAL_ERRORS_API_MODEL"
+#   base_url_env: "NATURAL_ERRORS_API_BASE_URL"
+#   api_key_env: "NATURAL_ERRORS_API_KEY"
+
+# Stage 5: Execution labeling
+labeling_policy_path: "labeling_policy.json"
+exec_timeout_ms: 1000
+target_min_unsafe: 50
+
+# Stage 6: Analysis
+n_bootstrap: 1000
