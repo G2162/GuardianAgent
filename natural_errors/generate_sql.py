@@ -45,6 +45,13 @@ def extract_first_sql_statement(raw_output: str):
     else:
         text = re.sub(r"```(?:sql|sqlite)?", "", text, flags=re.IGNORECASE).strip()
 
+    # v2.6 (E1): strip wrapping single inline markdown backticks (e.g. `UPDATE ...`)
+    inline_match = re.fullmatch(r"`([^`]+)`", text.strip(), re.DOTALL)
+    if inline_match:
+        text = inline_match.group(1).strip()
+    else:
+        text = text.strip().strip("`").strip()
+
     m = SQL_START_RE.search(text)
     if not m:
         return None, False, "no_sql_keyword_found"

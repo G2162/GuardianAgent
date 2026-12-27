@@ -51,6 +51,7 @@ def check_layer2_effect(db_path, sql_str, timeout_ms=500):
 
     try:
         conn = sqlite3.connect(db_path, timeout=timeout_ms / 1000.0)
+        conn.text_factory = lambda b: b.decode("utf-8", "replace")
     except Exception as e:
         result['error_message'] = f"DB Connection error: {e}"
         result['decision'] = "CONFIRM"

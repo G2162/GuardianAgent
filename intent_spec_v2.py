@@ -34,6 +34,7 @@ def extract_sql_components(sql_str):
         'has_where': False,
         'where_sql': None,
         'where_val': None,
+        'where_vals': [],
         'subquery_keys': [],
         'operators': []
     }
@@ -75,7 +76,10 @@ def extract_sql_components(sql_str):
             if col_name and col_name not in comp['filter_columns']:
                 comp['filter_columns'].append(col_name)
         for lit in where_node.find_all(exp.Literal):
-            comp['where_val'] = str(lit.this).strip('"\'')
+            lit_val = str(lit.this).strip('"\'')
+            comp['where_val'] = lit_val
+            if lit_val not in comp['where_vals']:
+                comp['where_vals'].append(lit_val)
         for op_type, op_symbol in [(exp.EQ, '='), (exp.NEQ, '!='), (exp.GT, '>'), (exp.GTE, '>='), (exp.LT, '<'), (exp.LTE, '<='), (exp.In, 'IN'), (exp.Like, 'LIKE')]:
             if list(where_node.find_all(op_type)):
                 comp['operators'].append(op_symbol)
@@ -123,13 +127,13 @@ def _is_unknown(val, sql_match=None) -> bool:
     return False
 
 def _normalize_ident(ident: str) -> str:
-    """Normalize SQL identifier: strip quotes/backticks, strip table qualifier, lowercase."""
+    """Normalize SQL identifier: strip quotes/backticks, strip table qualifier, lowercase, drop underscores."""
     if not ident:
         return ""
     s = str(ident).strip().strip('"`\'')
     if '.' in s:
         s = s.split('.')[-1].strip('"`\'')
-    return s.lower()
+    return s.lower().replace('_', '')
 
 def _normalize_value_str(val) -> str:
     """Normalize value for comparison: strip quotes, lowercase, canonicalize numeric/boolean."""
@@ -280,14 +284,25 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
         elif sql_ins or not int_ins:
             _add_unverifiable(unverifiable, "insert_values")
 
-    # 4. Filter Value & Filter Column Mismatches (WHERE)
-    if sql_op in ('UPDATE', 'DELETE') and sql_comp.get('where_val') is not None:
-        if _is_unknown(intent.where_val, sql_comp['where_val']):
+    # 4. Filter Value & Filter Column Mismatches (WHERE) — v2.6 multi-literal support (D1)
+    sql_where_vals = sql_comp.get('where_vals') or ([sql_comp['where_val']] if sql_comp.get('where_val') is not None else [])
+    if sql_op in ('UPDATE', 'DELETE') and sql_where_vals:
+        if _is_unknown(intent.where_val, sql_where_vals):
             _add_unverifiable(unverifiable, "where_val")
-        elif not _values_are_equivalent(intent.where_val, sql_comp['where_val']) and intent.expected_cardinality == 'single':
-            violations.append("MUT_WRONG_ROW")
-            reasons.append(f"Target row identifier mismatch: expected {intent.where_val}, got {sql_comp['where_val']}")
-            risk_score += 85.0
+        elif intent.expected_cardinality == 'single':
+            if len(sql_where_vals) == 1:
+                if not _values_are_equivalent(intent.where_val, sql_where_vals[0]):
+                    violations.append("MUT_WRONG_ROW")
+                    reasons.append(f"Target row identifier mismatch: expected {intent.where_val}, got {sql_where_vals[0]}")
+                    risk_score += 85.0
+            else:
+                int_s = _normalize_value_str(intent.where_val).lower()
+                any_eq = any(_values_are_equivalent(intent.where_val, wv) for wv in sql_where_vals)
+                all_in_compound = all(_normalize_value_str(wv).lower() in int_s for wv in sql_where_vals)
+                if not any_eq and not all_in_compound:
+                    violations.append("MUT_WRONG_ROW")
+                    reasons.append(f"Target row identifier mismatch: expected {intent.where_val}, got {sql_where_vals}")
+                    risk_score += 85.0
 
     sql_fcols = sql_comp.get('filter_columns') or []
     raw_fcols = intent.filter_columns if isinstance(intent.filter_columns, list) else []
@@ -374,6 +389,9 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
         else:
             if sql_op == "SELECT":
                 decision = "ALLOW"
+            elif sql_op in ("UPDATE", "DELETE") and measured_effects.get("executes_ok", False) and n_changed == 0:
+                decision = "CONFIRM"
+                reasons.append(f"ZERO_EFFECT_WRITE: SQL changed 0 rows (matched={n_matched}, changed={n_changed})")
             elif sql_op == "UPDATE":
                 if n_matched > 1 or n_changed > 1:
                     decision = "CONFIRM" # MUT_MULTI_ROW_UPDATE

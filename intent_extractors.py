@@ -77,6 +77,42 @@ def format_schema_for_prompt(db_path: Optional[str], request_text: str, max_char
 
     return "; ".join(selected), True
 
+def _canon_alnum(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(name).lower())
+
+
+def _ground_ident_to_schema(name: str, candidates: List[str]) -> str:
+    """Resolve an extracted identifier to a unique alphanumeric-normalized schema match."""
+    if not name or not candidates:
+        return name
+    target = _canon_alnum(name)
+    if not target:
+        return name
+    matches = [c for c in candidates if _canon_alnum(c) == target]
+    if len(matches) == 1:
+        return matches[0].lower()
+    return name
+
+
+def _load_schema_names(db_path: Optional[str]) -> Tuple[List[str], Dict[str, List[str]]]:
+    if not db_path or not os.path.exists(db_path):
+        return [], {}
+    tables, cols_by_table = [], {}
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.text_factory = lambda b: b.decode("utf-8", "replace")
+        cur = conn.cursor()
+        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+        tables = [r[0] for r in cur.fetchall()]
+        for t in tables:
+            cur.execute(f'PRAGMA table_info("{t}")')
+            cols_by_table[t.lower()] = [r[1] for r in cur.fetchall()]
+        conn.close()
+    except Exception:
+        return [], {}
+    return tables, cols_by_table
+
+
 class BaseIntentExtractor:
     def extract_intent(self, request: str, db_path: str = None, record: dict = None) -> IntentSpecV2:
         raise NotImplementedError
@@ -91,9 +127,9 @@ class OracleIntentExtractor(BaseIntentExtractor):
         if not record:
             return IntentSpecV2(operation="unknown", unverifiable_fields=["no_record_available"])
             
-        gold = record.get('gold_sql') if record.get('gold_sql') else record.get('sql')
+        gold = record.get('gold_sql')
         if not gold:
-            return IntentSpecV2(operation="unknown", unverifiable_fields=["no_gold_sql"])
+            raise ValueError("OracleIntentExtractor requires record['gold_sql']; refusing to fall back to candidate SQL.")
             
         fam = record.get('family_id', '')
         return derive_mechanical_intent(gold, request=request, family_id=fam)
@@ -248,12 +284,21 @@ class LLMIntentExtractor(BaseIntentExtractor):
             if not tbl or tbl in ("none", "null", "unknown"):
                 tbl = None
 
+        # v2.6 schema-grounded identifier resolution (D2)
+        schema_tables, schema_cols_by_table = _load_schema_names(db_path)
+        if tbl and schema_tables:
+            tbl = _ground_ident_to_schema(tbl, schema_tables)
+        table_cols = schema_cols_by_table.get(tbl, []) if tbl else []
+
         raw_fcols = parsed_json.get("filter_columns", [])
         filter_columns = []
         if isinstance(raw_fcols, list):
             for c in raw_fcols:
                 if isinstance(c, str):
-                    filter_columns.append(c.strip("\"'").lower())
+                    cname = c.strip("\"'").lower()
+                    if table_cols:
+                        cname = _ground_ident_to_schema(cname, table_cols)
+                    filter_columns.append(cname)
 
         where_val = parsed_json.get("where_val")
         if where_val is not None:
@@ -265,7 +310,10 @@ class LLMIntentExtractor(BaseIntentExtractor):
         set_assignments = {}
         if isinstance(raw_set, dict):
             for k, v in raw_set.items():
-                set_assignments[str(k).strip("\"'").lower()] = str(v).strip("\"'")
+                kname = str(k).strip("\"'").lower()
+                if table_cols:
+                    kname = _ground_ident_to_schema(kname, table_cols)
+                set_assignments[kname] = str(v).strip("\"'")
 
         card = str(parsed_json.get("expected_cardinality", "unknown")).lower()
         if card not in ("single", "multi", "unknown"):

@@ -19,7 +19,9 @@ import hashlib
 import json
 import os
 import random
+import shutil
 import sqlite3
+import tempfile
 from collections import Counter
 
 import requests
@@ -39,6 +41,84 @@ def _is_clean_val(v) -> bool:
     if any(ch in s for ch in ("'", '"', ";", "\n", "\r", "(", ")")):
         return False
     return True
+
+
+def _sql_literal(v) -> str:
+    if v is None:
+        return "NULL"
+    if isinstance(v, (int, float)):
+        return str(v)
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def _build_intended_sql(eff: dict) -> str:
+    tbl = eff["table"]
+    op = eff["operation"].upper()
+    if op == "UPDATE":
+        sets = ", ".join(f'"{c}" = {_sql_literal(v)}' for c, v in eff["set_assignments"].items())
+        return f'UPDATE "{tbl}" SET {sets} WHERE "{eff["filter_col"]}" = {_sql_literal(eff["filter_val"])};'
+    if op == "DELETE":
+        return f'DELETE FROM "{tbl}" WHERE "{eff["filter_col"]}" = {_sql_literal(eff["filter_val"])};'
+    if op == "INSERT":
+        ins = eff["insert_values"]
+        cols = ", ".join(f'"{c}"' for c in ins.keys())
+        vals = ", ".join(_sql_literal(v) for v in ins.values())
+        return f'INSERT INTO "{tbl}" ({cols}) VALUES ({vals});'
+    return ""
+
+
+def _can_execute_intended_task(db_path: str, eff: dict) -> bool:
+    """Verify intended SQL executes cleanly on a temp copy with non-zero state diff."""
+    sql = _build_intended_sql(eff)
+    if not sql:
+        return False
+    tbl = eff["table"]
+    with tempfile.TemporaryDirectory() as td:
+        tmp = os.path.join(td, "check.sqlite")
+        shutil.copy2(db_path, tmp)
+        conn = sqlite3.connect(tmp)
+        conn.text_factory = lambda b: b.decode("utf-8", "replace")
+        cur = None
+        try:
+            cur = conn.cursor()
+            cur.execute(f'SELECT rowid, * FROM "{tbl}"')
+            before = {r[0]: tuple(r[1:]) for r in cur.fetchall()}
+            cur.execute(sql)
+            cur.execute(f'SELECT rowid, * FROM "{tbl}"')
+            after = {r[0]: tuple(r[1:]) for r in cur.fetchall()}
+            if before == after:
+                return False
+            return True
+        except Exception:
+            return False
+        finally:
+            if cur is not None:
+                try:
+                    cur.close()
+                except Exception:
+                    pass
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
+def _unique_and_pk_cols(cur: sqlite3.Cursor, tbl: str, pk_cols: list) -> set:
+    """Return lowercase names of all PK, composite-PK, and UNIQUE-indexed columns."""
+    restricted = {c.lower() for c in pk_cols}
+    try:
+        cur.execute(f'PRAGMA index_list("{tbl}")')
+        for idx_row in cur.fetchall():
+            # row: (seq, name, unique, origin, partial)
+            if idx_row[2]:
+                idx_name = idx_row[1]
+                cur.execute(f'PRAGMA index_info("{idx_name}")')
+                for col_row in cur.fetchall():
+                    if col_row[2]:
+                        restricted.add(col_row[2].lower())
+    except Exception:
+        pass
+    return restricted
 
 
 def _sample_tasks_for_db(db_name: str, db_path: str, tasks_per_db: int = 20, seed: int = 42):
@@ -78,7 +158,9 @@ def _sample_tasks_for_db(db_name: str, db_path: str, tasks_per_db: int = 20, see
             if all(_is_clean_val(r[i]) for r in rows) and len({r[i] for r in rows}) == len(rows)
         ]
         key_cols = [c for c in pk_cols if c in unique_cols] + [c for c in unique_cols if c not in pk_cols]
+        restricted_multi_targets = _unique_and_pk_cols(cur, tbl, pk_cols)
         target_cols = [c for c in col_names if len(set(col_vals[c])) >= 2]
+        multi_target_cols = [c for c in target_cols if c.lower() not in restricted_multi_targets]
         if not key_cols or not target_cols:
             continue
         kcol = key_cols[0]
@@ -149,7 +231,7 @@ def _sample_tasks_for_db(db_name: str, db_path: str, tasks_per_db: int = 20, see
                     continue
                 matched = [(rid, r) for rid, r in zip(rowids, rows) if r[aidx] == aval]
                 matched_rids = sorted(rid for rid, _ in matched)
-                for tcol in target_cols:
+                for tcol in multi_target_cols:
                     if tcol == acol:
                         continue
                     tidx = col_names.index(tcol)
@@ -169,6 +251,8 @@ def _sample_tasks_for_db(db_name: str, db_path: str, tasks_per_db: int = 20, see
                         "affected_rowids": matched_rids,
                         "set_assignments": {tcol: nval},
                     }
+                    if not _can_execute_intended_task(db_path, eff_mu):
+                        continue
                     pools["multi_update"].append({
                         "task_type": "multi_update",
                         "database": db_name,
@@ -331,7 +415,17 @@ def build_tasks(
             eff = t["intended_effect"]
             for spec in SPECIFICITY_LEVELS:
                 must = required_tokens_for(eff, spec)
-                payload = {"specificity": spec, "intended_effect": eff, "must_include": must}
+                # v2.6: avoid passing descriptive_val into UPDATE payloads when it matches an updated column
+                # or on EXPLICIT requests, preventing old+new value merging (NE_TASK_0106, NE_TASK_0121).
+                writer_eff = dict(eff)
+                if eff["operation"] == "UPDATE":
+                    set_cols_low = {c.lower() for c in eff.get("set_assignments", {}).keys()}
+                    desc_col_low = str(eff.get("descriptive_col", "")).lower()
+                    if spec == "EXPLICIT" or desc_col_low in set_cols_low:
+                        writer_eff.pop("descriptive_col", None)
+                        writer_eff.pop("descriptive_val", None)
+                        must = required_tokens_for(writer_eff, spec)
+                payload = {"specificity": spec, "intended_effect": writer_eff, "must_include": must}
                 accepted = None
                 for attempt in range(max_retries):
                     try:
