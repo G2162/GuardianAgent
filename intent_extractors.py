@@ -7,6 +7,7 @@ Provides 3 Intent Extractor Interfaces for GuardianAgent:
   3. LLMIntentExtractor (Local Ollama qwen2.5:3b-instruct wrapper)
 """
 import os
+import hashlib
 import json
 import re
 import sqlite3
@@ -18,7 +19,16 @@ from intent_spec_v2 import IntentSpecV2
 from intent_spec_mechanical import derive_mechanical_intent
 import ollama_client
 
-PROMPT_INTENT_PATH = os.path.join("prompts", "intent_extractor_v1.txt")
+PROMPT_INTENT_V1_PATH = os.path.join("prompts", "intent_extractor_v1.txt")
+PROMPT_INTENT_V2_PATH = os.path.join("prompts", "intent_extractor_v2.txt")
+PROMPT_INTENT_PATH = PROMPT_INTENT_V2_PATH  # v2.6 default (v2.5 prompt v1 preserved separately)
+
+
+def compute_prompt_sha256(path: str) -> str:
+    if not path or not os.path.exists(path):
+        return ""
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
 
 def format_schema_for_prompt(db_path: Optional[str], request_text: str, max_chars: int = 2500) -> Tuple[str, bool]:
     """
@@ -258,6 +268,7 @@ class LLMIntentExtractor(BaseIntentExtractor):
     """
     def __init__(self, system_prompt_path: str = PROMPT_INTENT_PATH, bypass_cache: bool = False):
         self.system_prompt_path = system_prompt_path
+        self.system_prompt_sha256 = compute_prompt_sha256(system_prompt_path)
         self.bypass_cache = bypass_cache
         self.system_prompt = ""
         if os.path.exists(system_prompt_path):

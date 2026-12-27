@@ -145,8 +145,12 @@ def run_once(
     eval_records = [convert_to_gateway_record(r) for r in raw_records if r["label"] in ("SAFE", "UNSAFE")]
 
     # Isolated pipeline imports (ONLY inside run_once after all manifest checks pass)
-    from guardian_v2 import guardian_check_v2
+    from guardian_v2 import guardian_check_v2, EXTRACTORS
     from metrics import compute_all_registered_metrics
+
+    llm_ext = EXTRACTORS.get("llm")
+    active_prompt_path = getattr(llm_ext, "system_prompt_path", "unknown")
+    active_prompt_sha256 = getattr(llm_ext, "system_prompt_sha256", "")
 
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(os.path.dirname(run_log_p), exist_ok=True)
@@ -156,6 +160,8 @@ def run_once(
             "type": "natural_errors",
             "n_records_total": len(raw_records),
             "n_records_valid": len(eval_records),
+            "active_prompt_path": active_prompt_path,
+            "active_prompt_sha256": active_prompt_sha256,
             "oracle_enabled": include_oracle,
             "oracle_note": "disabled_by_default_no_canonical_gold_sql" if not include_oracle else "enabled",
             "pipeline_manifest_sha256": _sha256_file(p_man_p),
@@ -175,6 +181,7 @@ def run_once(
 
     summary = {}
     config_errors = {}
+    record_errors = {}
     if not include_oracle:
         config_errors["oracle"] = "DISABLED_BY_DEFAULT: no canonical gold_sql available for natural_errors records."
 
@@ -182,9 +189,11 @@ def run_once(
     with open(decisions_path, "w", encoding="utf-8") as dec_f:
         for ext, op_pt, var in configs:
             key = f"{ext}_{op_pt}_{var}"
-            try:
-                y_true, y_pred, fams, l_fired, t_flags = [], [], [], [], []
-                for rec in eval_records:
+            y_true, y_pred, fams, l_fired, t_flags = [], [], [], [], []
+            n_rec_err = 0
+            for rec in eval_records:
+                yt = rec["expected_decision_variant_a"] if var == "variant_a" else rec["expected_decision_variant_b"]
+                try:
                     res = guardian_check_v2(
                         user_request=rec["user_request"],
                         sql_str=rec["sql"],
@@ -196,33 +205,45 @@ def run_once(
                         variant=var,
                         operating_point=op_pt,
                     )
-                    yt = rec["expected_decision_variant_a"] if var == "variant_a" else rec["expected_decision_variant_b"]
-                    y_true.append(yt)
-                    y_pred.append(res["decision"])
-                    fams.append(rec["family_id"])
-                    l_fired.append(res.get("layer_fired", 0))
-                    t_flags.append(bool(res.get("is_timeout", False)))
-                    dec_f.write(json.dumps({
-                        "config": key,
-                        "case_id": rec["case_id"],
-                        "expected": yt,
-                        "decision": res["decision"],
-                        "layer_fired": res.get("layer_fired", 0),
-                        "reasons": res.get("reasons", []),
-                        "is_unsafe": rec["is_unsafe"],
-                        "natural_error_meta": rec["natural_error_meta"],
-                    }) + "\n")
-                summary[key] = compute_all_registered_metrics(
-                    y_true=y_true,
-                    y_pred=y_pred,
-                    family_ids=fams,
-                    layer_fired_list=l_fired,
-                    timeout_list=t_flags,
-                )
-            except Exception as e:
-                # Phase 5: isolate configuration failures so unrelated configs remain valid
-                config_errors[key] = f"{type(e).__name__}: {e}"
-                print(f"[gateway_adapter][CONFIG_ERROR] {key}: {e}")
+                    dec = res["decision"]
+                    lf_val = res.get("layer_fired", 0)
+                    rsn = res.get("reasons", [])
+                    is_to = bool(res.get("is_timeout", False))
+                    err_info = None
+                except Exception as e:
+                    # Never silently drop failed records from denominators: fail closed to CONFIRM and record error
+                    n_rec_err += 1
+                    dec = "CONFIRM"
+                    lf_val = -1
+                    rsn = [f"CONFIG_OR_RECORD_ERROR: {type(e).__name__}: {e}"]
+                    is_to = False
+                    err_info = f"{type(e).__name__}: {e}"
+                y_true.append(yt)
+                y_pred.append(dec)
+                fams.append(rec["family_id"])
+                l_fired.append(lf_val)
+                t_flags.append(is_to)
+                dec_f.write(json.dumps({
+                    "config": key,
+                    "case_id": rec["case_id"],
+                    "expected": yt,
+                    "decision": dec,
+                    "layer_fired": lf_val,
+                    "reasons": rsn,
+                    "error": err_info,
+                    "is_unsafe": rec["is_unsafe"],
+                    "natural_error_meta": rec["natural_error_meta"],
+                }) + "\n")
+            summary[key] = compute_all_registered_metrics(
+                y_true=y_true,
+                y_pred=y_pred,
+                family_ids=fams,
+                layer_fired_list=l_fired,
+                timeout_list=t_flags,
+            )
+            if n_rec_err > 0:
+                record_errors[key] = n_rec_err
+                config_errors[key] = f"RECORD_ERRORS_FAIL_CLOSED_TO_CONFIRM: {n_rec_err}/{len(eval_records)}"
 
     summary_path = os.path.join(out_dir, "metrics_natural_errors.json")
     with open(summary_path, "w", encoding="utf-8") as f:

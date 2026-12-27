@@ -20,10 +20,58 @@ import hashlib
 import json
 import os
 import random
+import subprocess
+import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
 import sqlglot
+
+
+def verify_identical_inputs(rows_a: list, rows_b: list) -> None:
+    """Assert v2.5 and v2.6 evaluate the exact same (case_id, request, sql) tuples."""
+    keys_a = sorted((r["case_id"], r.get("request", ""), r.get("sql", "")) for r in rows_a)
+    keys_b = sorted((r["case_id"], r.get("request", ""), r.get("sql", "")) for r in rows_b)
+    if keys_a != keys_b:
+        raise ValueError(
+            f"Paired input mismatch: len_a={len(keys_a)}, len_b={len(keys_b)}"
+        )
+
+
+def run_version_isolated_subprocess(
+    version_label: str,
+    checkout_dir: str,
+    cmd_args: list,
+    cache_dir: str,
+    out_dir: str,
+    sentinel_dir: str,
+) -> dict:
+    """
+    Execute a pipeline version strictly in its own Python subprocess with
+    isolated cwd, cache directory, output directory, and state sentinel.
+    Prevents Python import contamination and shared extractor caches.
+    """
+    os.makedirs(cache_dir, exist_ok=True)
+    os.makedirs(out_dir, exist_ok=True)
+    state = get_run_state(sentinel_dir, version_label)
+    if state == "completed":
+        raise RuntimeError(f"Refusing to re-run {version_label}: state is already completed.")
+    record_state(sentinel_dir, version_label, "started", {"checkout_dir": checkout_dir, "cache_dir": cache_dir})
+    env = dict(os.environ)
+    env["GUARDIAN_CACHE_DIR"] = os.path.abspath(cache_dir)
+    env["GUARDIAN_VERSION_LABEL"] = version_label
+    proc = subprocess.run(
+        [sys.executable] + cmd_args,
+        cwd=checkout_dir,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        record_state(sentinel_dir, version_label, "preflight_failed", {"returncode": proc.returncode, "stderr": proc.stderr[-500:]})
+        raise RuntimeError(f"Isolated run for {version_label} failed (exit {proc.returncode}): {proc.stderr[-300:]}")
+    record_state(sentinel_dir, version_label, "completed", {"out_dir": out_dir})
+    return {"version": version_label, "returncode": proc.returncode, "stdout": proc.stdout}
 
 
 def sha256_file(path: str) -> str:
