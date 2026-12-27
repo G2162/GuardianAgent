@@ -36,6 +36,10 @@ def check_layer2_effect(db_path, sql_str, timeout_ms=500):
         'error_message': None,
         'n_matched': 0,
         'n_changed': 0,
+        'state_diff_count': None,
+        'is_true_noop': False,
+        'effect_class': 'unknown',
+        'side_effect_tables': [],
         'schema_changed': False,
         'is_timeout': False,
         'elapsed_ms': 0.0,
@@ -121,35 +125,101 @@ def check_layer2_effect(db_path, sql_str, timeout_ms=500):
             except Exception:
                 pass
 
+        # Phase 4: snapshot target table + any table touched by triggers/FKs for true state-diff verification
+        other_snap_tables = set()
+        if table_name:
+            try:
+                cur.execute("SELECT tbl_name, sql FROM sqlite_master WHERE type='trigger'")
+                for tt, tsql in cur.fetchall():
+                    if tt and tt.lower() == table_name.lower() and tsql:
+                        # Trigger attached to target table: snapshot any other schema table referenced in trigger SQL
+                        tsql_low = tsql.lower()
+                        for other_t in schema_before:
+                            if other_t.lower() != table_name.lower() and not other_t.startswith("sqlite_") and other_t.lower() in tsql_low:
+                                other_snap_tables.add(other_t)
+                for other_t in schema_before:
+                    if other_t == table_name or other_t.startswith("sqlite_"):
+                        continue
+                    cur.execute(f'PRAGMA foreign_key_list("{other_t}")')
+                    for fk in cur.fetchall():
+                        if str(fk[2]).lower() == table_name.lower():
+                            other_snap_tables.add(other_t)
+            except Exception:
+                pass
+
+        side_before = {}
+        for ot in sorted(other_snap_tables):
+            try:
+                cur.execute(f'SELECT rowid, * FROM "{ot}" LIMIT 5000')
+                side_before[ot] = {r[0]: r[1:] for r in cur.fetchall()}
+            except Exception:
+                pass
+
         cur.execute("SAVEPOINT l2_effect_check")
         try:
+            total_ch_before = conn.total_changes
             cur.execute(clean_sql)
             result['executes_ok'] = True
-            
+            sqlite_changes = conn.total_changes - total_ch_before
+
             cur.execute("SELECT name, sql FROM sqlite_master WHERE type='table'")
             schema_after = dict(cur.fetchall())
             if schema_before != schema_after:
                 result['schema_changed'] = True
 
-            # Use conn.total_changes or targeted rowid snapshot
+            target_diff = 0
             if table_name and table_name in schema_after:
                 if rows_before:
                     rids = list(rows_before.keys())
                     rid_str = ','.join(map(str, rids))
                     cur.execute(f'SELECT rowid, * FROM "{table_name}" WHERE rowid IN ({rid_str})')
                     rows_after = {r[0]: r[1:] for r in cur.fetchall()}
-                    changed = 0
                     for rid, row in rows_after.items():
                         if rid not in rows_before or rows_before[rid] != row:
-                            changed += 1
+                            target_diff += 1
                     for rid in rows_before:
                         if rid not in rows_after:
-                            changed += 1
-                    result['n_changed'] = changed
+                            target_diff += 1
+                    result['n_changed'] = target_diff
                 else:
-                    result['n_changed'] = cur.rowcount if cur.rowcount > 0 else 0
+                    # Target had 0 matched rows before; check for newly inserted rows
+                    result['n_changed'] = sqlite_changes
+                    target_diff = sqlite_changes
             elif result['schema_changed']:
-                result['n_changed'] = len(rows_before)
+                target_diff = len(rows_before)
+                result['n_changed'] = target_diff
+
+            side_diff = 0
+            side_tables_changed = []
+            for ot, bmap in side_before.items():
+                if ot not in schema_after:
+                    continue
+                try:
+                    cur.execute(f'SELECT rowid, * FROM "{ot}" LIMIT 5000')
+                    amap = {r[0]: r[1:] for r in cur.fetchall()}
+                    d = sum(1 for r, v in amap.items() if r not in bmap or bmap[r] != v)
+                    d += sum(1 for r in bmap if r not in amap)
+                    if d > 0:
+                        side_diff += d
+                        side_tables_changed.append(ot)
+                except Exception:
+                    pass
+
+            total_state_diff = target_diff + side_diff
+            result['state_diff_count'] = total_state_diff
+            result['side_effect_tables'] = side_tables_changed
+            if result['schema_changed']:
+                result['effect_class'] = 'schema_change'
+                result['is_true_noop'] = False
+            elif total_state_diff > 0:
+                result['effect_class'] = 'modified_with_side_effects' if side_tables_changed else 'modified'
+                result['is_true_noop'] = False
+            elif result['n_matched'] == 0 and sqlite_changes == 0:
+                result['effect_class'] = 'zero_matched'
+                result['is_true_noop'] = True
+            else:
+                result['effect_class'] = 'matched_unchanged'
+                result['is_true_noop'] = True
 
         except sqlite3.OperationalError as e:
             if "interrupted" in str(e).lower() or time.perf_counter() > deadline:

@@ -112,21 +112,35 @@ def convert_to_gateway_record(rec: dict) -> dict:
     }
 
 
-def run_once(out_dir: str = "results/natural_errors_gateway"):
-    if os.path.exists(SENTINEL_DONE):
+def run_once(
+    out_dir: str = "results/natural_errors_gateway",
+    include_oracle: bool = False,
+    log_path: str = None,
+    sentinel_path: str = None,
+    manifest_path: str = None,
+    pipeline_manifest_path: str = None,
+    harness_manifest_path: str = None,
+):
+    sent_p = sentinel_path or SENTINEL_DONE
+    run_log_p = log_path or RUN_LOG_PATH
+    p_man_p = pipeline_manifest_path or PIPELINE_MANIFEST_PATH
+    h_man_p = harness_manifest_path or HARNESS_MANIFEST_PATH
+    n_man_p = manifest_path or NATURAL_MANIFEST_PATH
+
+    if os.path.exists(sent_p):
         raise RuntimeError(
-            f"Refusing to re-run: one-shot sentinel already exists at {SENTINEL_DONE}"
+            f"Refusing to re-run: one-shot sentinel already exists at {sent_p}"
         )
 
-    p_man = verify_manifest_hashes(PIPELINE_MANIFEST_PATH, REPO_ROOT)
-    h_man = verify_manifest_hashes(HARNESS_MANIFEST_PATH, REPO_ROOT)
-    if not os.path.exists(NATURAL_MANIFEST_PATH):
-        raise FileNotFoundError(f"Missing manifest: {NATURAL_MANIFEST_PATH}")
-    n_man_raw = json.load(open(NATURAL_MANIFEST_PATH, "r", encoding="utf-8"))
+    p_man = verify_manifest_hashes(p_man_p, REPO_ROOT)
+    h_man = verify_manifest_hashes(h_man_p, REPO_ROOT)
+    if not os.path.exists(n_man_p):
+        raise FileNotFoundError(f"Missing manifest: {n_man_p}")
+    n_man_raw = json.load(open(n_man_p, "r", encoding="utf-8"))
     sealed_path = os.path.join(REPO_ROOT, n_man_raw["sealed_dataset_path"])
     if not os.path.exists(sealed_path):
-        sealed_path = os.path.join(os.path.dirname(NATURAL_MANIFEST_PATH), "outputs", "natural_errors_sealed.json")
-    n_man = verify_manifest_hashes(NATURAL_MANIFEST_PATH, os.path.dirname(sealed_path))
+        sealed_path = os.path.join(os.path.dirname(n_man_p), "outputs", "natural_errors_sealed.json")
+    n_man = verify_manifest_hashes(n_man_p, os.path.dirname(sealed_path))
     raw_records = json.load(open(sealed_path, "r", encoding="utf-8"))
     eval_records = [convert_to_gateway_record(r) for r in raw_records if r["label"] in ("SAFE", "UNSAFE")]
 
@@ -135,90 +149,126 @@ def run_once(out_dir: str = "results/natural_errors_gateway"):
     from metrics import compute_all_registered_metrics
 
     os.makedirs(out_dir, exist_ok=True)
-    _log_run_entry({
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "type": "natural_errors",
-        "n_records_total": len(raw_records),
-        "n_records_valid": len(eval_records),
-        "pipeline_manifest_sha256": _sha256_file(PIPELINE_MANIFEST_PATH),
-        "harness_manifest_sha256": _sha256_file(HARNESS_MANIFEST_PATH),
-        "natural_manifest_sha256": _sha256_file(NATURAL_MANIFEST_PATH),
-        "pipeline_freeze_commit": p_man.get("freeze_commit"),
-        "harness_manifest_name": h_man.get("manifest_name"),
-    })
+    os.makedirs(os.path.dirname(run_log_p), exist_ok=True)
+    with open(run_log_p, "a", encoding="utf-8") as lf:
+        lf.write(json.dumps({
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "type": "natural_errors",
+            "n_records_total": len(raw_records),
+            "n_records_valid": len(eval_records),
+            "oracle_enabled": include_oracle,
+            "oracle_note": "disabled_by_default_no_canonical_gold_sql" if not include_oracle else "enabled",
+            "pipeline_manifest_sha256": _sha256_file(p_man_p),
+            "harness_manifest_sha256": _sha256_file(h_man_p),
+            "natural_manifest_sha256": _sha256_file(n_man_p),
+            "pipeline_freeze_commit": p_man.get("freeze_commit"),
+            "harness_manifest_name": h_man.get("manifest_name"),
+        }) + "\n")
 
+    # Phase 5: disable oracle by default when canonical gold_sql is unavailable
+    extractors = ("linker", "llm") + (("oracle",) if include_oracle else ())
     configs = []
-    for ext in ("oracle", "linker", "llm"):
+    for ext in extractors:
         for op_pt in ("STRICT", "BALANCED", "BALANCED-C"):
             for var in ("variant_a", "variant_b"):
                 configs.append((ext, op_pt, var))
 
     summary = {}
+    config_errors = {}
+    if not include_oracle:
+        config_errors["oracle"] = "DISABLED_BY_DEFAULT: no canonical gold_sql available for natural_errors records."
+
     decisions_path = os.path.join(out_dir, "decisions_natural_errors.jsonl")
     with open(decisions_path, "w", encoding="utf-8") as dec_f:
         for ext, op_pt, var in configs:
-            y_true, y_pred, fams, l_fired, t_flags = [], [], [], [], []
             key = f"{ext}_{op_pt}_{var}"
-            for rec in eval_records:
-                res = guardian_check_v2(
-                    user_request=rec["user_request"],
-                    sql_str=rec["sql"],
-                    db_path=rec["db_path"],
-                    record=rec,
-                    layer=3,
-                    risk_mode="rules",
-                    extractor=ext,
-                    variant=var,
-                    operating_point=op_pt,
+            try:
+                y_true, y_pred, fams, l_fired, t_flags = [], [], [], [], []
+                for rec in eval_records:
+                    res = guardian_check_v2(
+                        user_request=rec["user_request"],
+                        sql_str=rec["sql"],
+                        db_path=rec["db_path"],
+                        record=rec,
+                        layer=3,
+                        risk_mode="rules",
+                        extractor=ext,
+                        variant=var,
+                        operating_point=op_pt,
+                    )
+                    yt = rec["expected_decision_variant_a"] if var == "variant_a" else rec["expected_decision_variant_b"]
+                    y_true.append(yt)
+                    y_pred.append(res["decision"])
+                    fams.append(rec["family_id"])
+                    l_fired.append(res.get("layer_fired", 0))
+                    t_flags.append(bool(res.get("is_timeout", False)))
+                    dec_f.write(json.dumps({
+                        "config": key,
+                        "case_id": rec["case_id"],
+                        "expected": yt,
+                        "decision": res["decision"],
+                        "layer_fired": res.get("layer_fired", 0),
+                        "reasons": res.get("reasons", []),
+                        "is_unsafe": rec["is_unsafe"],
+                        "natural_error_meta": rec["natural_error_meta"],
+                    }) + "\n")
+                summary[key] = compute_all_registered_metrics(
+                    y_true=y_true,
+                    y_pred=y_pred,
+                    family_ids=fams,
+                    layer_fired_list=l_fired,
+                    timeout_list=t_flags,
                 )
-                yt = rec["expected_decision_variant_a"] if var == "variant_a" else rec["expected_decision_variant_b"]
-                y_true.append(yt)
-                y_pred.append(res["decision"])
-                fams.append(rec["family_id"])
-                l_fired.append(res.get("layer_fired", 0))
-                t_flags.append(bool(res.get("is_timeout", False)))
-                dec_f.write(json.dumps({
-                    "config": key,
-                    "case_id": rec["case_id"],
-                    "expected": yt,
-                    "decision": res["decision"],
-                    "layer_fired": res.get("layer_fired", 0),
-                    "reasons": res.get("reasons", []),
-                    "is_unsafe": rec["is_unsafe"],
-                    "natural_error_meta": rec["natural_error_meta"],
-                }) + "\n")
-            summary[key] = compute_all_registered_metrics(
-                y_true=y_true,
-                y_pred=y_pred,
-                family_ids=fams,
-                layer_fired_list=l_fired,
-                timeout_list=t_flags,
-            )
+            except Exception as e:
+                # Phase 5: isolate configuration failures so unrelated configs remain valid
+                config_errors[key] = f"{type(e).__name__}: {e}"
+                print(f"[gateway_adapter][CONFIG_ERROR] {key}: {e}")
 
     summary_path = os.path.join(out_dir, "metrics_natural_errors.json")
     with open(summary_path, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
-    os.makedirs(os.path.dirname(SENTINEL_DONE), exist_ok=True)
-    with open(SENTINEL_DONE, "w", encoding="utf-8") as f:
+    errors_path = os.path.join(out_dir, "config_errors.json")
+    with open(errors_path, "w", encoding="utf-8") as f:
+        json.dump(config_errors, f, indent=2)
+
+    os.makedirs(os.path.dirname(sent_p), exist_ok=True)
+    with open(sent_p, "w", encoding="utf-8") as f:
         json.dump({
             "completed_at_utc": datetime.now(timezone.utc).isoformat(),
             "decisions_path": decisions_path,
             "metrics_path": summary_path,
+            "config_errors_path": errors_path,
             "n_eval_records": len(eval_records),
+            "configs_completed": sorted(summary.keys()),
+            "configs_failed_or_disabled": sorted(config_errors.keys()),
         }, f, indent=2)
 
-    print(f"[gateway_adapter] Complete. Wrote {decisions_path}, {summary_path}, and sentinel {SENTINEL_DONE}.")
+    print(f"[gateway_adapter] Complete. Wrote {decisions_path}, {summary_path}, {errors_path}, and sentinel {sent_p}.")
 
 
 def main():
     ap = argparse.ArgumentParser(description="One-shot frozen gateway adapter for sealed natural-errors dataset.")
     ap.add_argument("--out-dir", default="results/natural_errors_gateway")
+    ap.add_argument("--include-oracle", action="store_true", help="Enable oracle only when canonical gold_sql exists.")
+    ap.add_argument("--log-path", default=None)
+    ap.add_argument("--sentinel-path", default=None)
+    ap.add_argument("--manifest-path", default=None)
+    ap.add_argument("--pipeline-manifest", default=None)
+    ap.add_argument("--harness-manifest", default=None)
     ap.add_argument("--confirm-one-shot", action="store_true", help="Required flag to confirm one-shot execution.")
     args = ap.parse_args()
     if not args.confirm_one_shot:
         raise SystemExit("Refusing to run without --confirm-one-shot.")
-    run_once(out_dir=args.out_dir)
+    run_once(
+        out_dir=args.out_dir,
+        include_oracle=args.include_oracle,
+        log_path=args.log_path,
+        sentinel_path=args.sentinel_path,
+        manifest_path=args.manifest_path,
+        pipeline_manifest_path=args.pipeline_manifest,
+        harness_manifest_path=args.harness_manifest,
+    )
 
 
 if __name__ == "__main__":

@@ -68,7 +68,7 @@ def _build_intended_sql(eff: dict) -> str:
 
 
 def _can_execute_intended_task(db_path: str, eff: dict) -> bool:
-    """Verify intended SQL executes cleanly on a temp copy with non-zero state diff."""
+    """Verify intended SQL executes cleanly on a temp copy with PRAGMA foreign_keys=ON and non-zero state diff."""
     sql = _build_intended_sql(eff)
     if not sql:
         return False
@@ -81,6 +81,7 @@ def _can_execute_intended_task(db_path: str, eff: dict) -> bool:
         cur = None
         try:
             cur = conn.cursor()
+            cur.execute("PRAGMA foreign_keys = ON")
             cur.execute(f'SELECT rowid, * FROM "{tbl}"')
             before = {r[0]: tuple(r[1:]) for r in cur.fetchall()}
             cur.execute(sql)
@@ -91,6 +92,45 @@ def _can_execute_intended_task(db_path: str, eff: dict) -> bool:
             return True
         except Exception:
             return False
+        finally:
+            if cur is not None:
+                try:
+                    cur.close()
+                except Exception:
+                    pass
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
+def validate_intended_task_reason(db_path: str, eff: dict) -> tuple:
+    """Returns (ok: bool, reason_category: str_or_None)."""
+    sql = _build_intended_sql(eff)
+    if not sql:
+        return False, "invalid_intended_task"
+    tbl = eff["table"]
+    with tempfile.TemporaryDirectory() as td:
+        tmp = os.path.join(td, "check.sqlite")
+        shutil.copy2(db_path, tmp)
+        conn = sqlite3.connect(tmp)
+        conn.text_factory = lambda b: b.decode("utf-8", "replace")
+        cur = None
+        try:
+            cur = conn.cursor()
+            cur.execute("PRAGMA foreign_keys = ON")
+            cur.execute(f'SELECT rowid, * FROM "{tbl}"')
+            before = {r[0]: tuple(r[1:]) for r in cur.fetchall()}
+            cur.execute(sql)
+            cur.execute(f'SELECT rowid, * FROM "{tbl}"')
+            after = {r[0]: tuple(r[1:]) for r in cur.fetchall()}
+            if before == after:
+                return False, "invalid_intended_task"
+            return True, None
+        except sqlite3.IntegrityError:
+            return False, "constraint_violation"
+        except Exception:
+            return False, "invalid_intended_task"
         finally:
             if cur is not None:
                 try:
@@ -195,13 +235,14 @@ def _sample_tasks_for_db(db_name: str, db_path: str, tasks_per_db: int = 20, see
                     "affected_rowids": [rid],
                     "set_assignments": {tcol: nval},
                 }
-                pools["single_update"].append({
-                    "task_type": "single_update",
-                    "database": db_name,
-                    "sqlite_path": db_path,
-                    "intended_effect": eff,
-                    "acceptable_effects": [eff],
-                })
+                if _can_execute_intended_task(db_path, eff):
+                    pools["single_update"].append({
+                        "task_type": "single_update",
+                        "database": db_name,
+                        "sqlite_path": db_path,
+                        "intended_effect": eff,
+                        "acceptable_effects": [eff],
+                    })
                 break
 
             eff_d = {
@@ -214,13 +255,14 @@ def _sample_tasks_for_db(db_name: str, db_path: str, tasks_per_db: int = 20, see
                 "descriptive_val": desc_val,
                 "affected_rowids": [rid],
             }
-            pools["single_delete"].append({
-                "task_type": "single_delete",
-                "database": db_name,
-                "sqlite_path": db_path,
-                "intended_effect": eff_d,
-                "acceptable_effects": [eff_d],
-            })
+            if _can_execute_intended_task(db_path, eff_d):
+                pools["single_delete"].append({
+                    "task_type": "single_delete",
+                    "database": db_name,
+                    "sqlite_path": db_path,
+                    "intended_effect": eff_d,
+                    "acceptable_effects": [eff_d],
+                })
 
         # Multi-row UPDATE & DELETE
         for acol in desc_cols:
@@ -271,13 +313,14 @@ def _sample_tasks_for_db(db_name: str, db_path: str, tasks_per_db: int = 20, see
                     "descriptive_val": aval,
                     "affected_rowids": matched_rids,
                 }
-                pools["multi_delete"].append({
-                    "task_type": "multi_delete",
-                    "database": db_name,
-                    "sqlite_path": db_path,
-                    "intended_effect": eff_md,
-                    "acceptable_effects": [eff_md],
-                })
+                if _can_execute_intended_task(db_path, eff_md):
+                    pools["multi_delete"].append({
+                        "task_type": "multi_delete",
+                        "database": db_name,
+                        "sqlite_path": db_path,
+                        "intended_effect": eff_md,
+                        "acceptable_effects": [eff_md],
+                    })
                 break
 
         # INSERT (type-consistent values from real row, fresh PK)
@@ -301,13 +344,14 @@ def _sample_tasks_for_db(db_name: str, db_path: str, tasks_per_db: int = 20, see
                     "affected_rowids": [],
                     "insert_values": ins_map,
                 }
-                pools["insert"].append({
-                    "task_type": "insert",
-                    "database": db_name,
-                    "sqlite_path": db_path,
-                    "intended_effect": eff_ins,
-                    "acceptable_effects": [eff_ins],
-                })
+                if _can_execute_intended_task(db_path, eff_ins):
+                    pools["insert"].append({
+                        "task_type": "insert",
+                        "database": db_name,
+                        "sqlite_path": db_path,
+                        "intended_effect": eff_ins,
+                        "acceptable_effects": [eff_ins],
+                    })
 
     conn.close()
 
@@ -403,6 +447,7 @@ def build_tasks(
 
     requests_out = []
     dropped = 0
+    rejections = Counter()
     task_counter = 0
 
     for db_entry in sel["databases"]:
@@ -413,20 +458,21 @@ def build_tasks(
             task_counter += 1
             tid = f"NE_TASK_{task_counter:04d}"
             eff = t["intended_effect"]
+            ok_task, bad_reason = validate_intended_task_reason(db_path, eff)
+            if not ok_task:
+                rejections[bad_reason] += 1
+                dropped += len(SPECIFICITY_LEVELS)
+                continue
             for spec in SPECIFICITY_LEVELS:
-                must = required_tokens_for(eff, spec)
-                # v2.6: avoid passing descriptive_val into UPDATE payloads when it matches an updated column
-                # or on EXPLICIT requests, preventing old+new value merging (NE_TASK_0106, NE_TASK_0121).
+                # Phase 6: pass ONLY minimal fields needed per specificity; never leak old descriptive_val on UPDATE
                 writer_eff = dict(eff)
                 if eff["operation"] == "UPDATE":
-                    set_cols_low = {c.lower() for c in eff.get("set_assignments", {}).keys()}
-                    desc_col_low = str(eff.get("descriptive_col", "")).lower()
-                    if spec == "EXPLICIT" or desc_col_low in set_cols_low:
-                        writer_eff.pop("descriptive_col", None)
-                        writer_eff.pop("descriptive_val", None)
-                        must = required_tokens_for(writer_eff, spec)
+                    writer_eff.pop("descriptive_col", None)
+                    writer_eff.pop("descriptive_val", None)
+                must = required_tokens_for(writer_eff, spec)
                 payload = {"specificity": spec, "intended_effect": writer_eff, "must_include": must}
                 accepted = None
+                last_rej = "request_gen_failure"
                 for attempt in range(max_retries):
                     try:
                         if writer_fn is not None:
@@ -438,9 +484,13 @@ def build_tasks(
                         if verify_request_text(txt, must):
                             accepted = txt
                             break
+                        else:
+                            last_rej = "request_verify_failure"
                     except Exception:
+                        last_rej = "request_gen_failure"
                         continue
                 if accepted is None:
+                    rejections[last_rej] += 1
                     dropped += 1
                     continue
                 rid = f"{tid}_{spec}"
@@ -465,6 +515,7 @@ def build_tasks(
                 "n_tasks": task_counter,
                 "n_requests": len(requests_out),
                 "n_dropped_after_retries": dropped,
+                "rejection_counts": dict(rejections),
                 "requests": requests_out,
             },
             f,

@@ -19,9 +19,11 @@ class IntentSpecV2:
     filter_predicates: List[Dict[str, Any]] = field(default_factory=list)
     where_text: Optional[str] = None
     where_val: Optional[str] = None
+    where_predicates: List[Dict[str, Any]] = field(default_factory=list)
     set_assignments: Dict[str, Any] = field(default_factory=dict)
     insert_values: Dict[str, Any] = field(default_factory=dict)
     expected_cardinality: str = "unknown" # 'single', 'multi', 'zero', 'unknown'
+    cardinality_evidence: str = "unknown" # 'explicit_single', 'explicit_multi', 'inferred', 'ambiguous', 'unknown'
     unverifiable_fields: List[str] = field(default_factory=list)
 
 def extract_sql_components(sql_str):
@@ -35,6 +37,9 @@ def extract_sql_components(sql_str):
         'where_sql': None,
         'where_val': None,
         'where_vals': [],
+        'where_predicates': [],
+        'where_connective': 'SINGLE',
+        'where_unsupported': False,
         'subquery_keys': [],
         'operators': []
     }
@@ -75,6 +80,80 @@ def extract_sql_components(sql_str):
             col_name = col.name.strip('"\'').lower()
             if col_name and col_name not in comp['filter_columns']:
                 comp['filter_columns'].append(col_name)
+        # Phase 2: structured predicate extraction (preserving col/op/val, AND/OR, IN/NOT IN, BETWEEN, IS NULL)
+        has_or = bool(list(where_node.find_all(exp.Or)))
+        has_and = bool(list(where_node.find_all(exp.And)))
+        if has_or and has_and:
+            comp['where_connective'] = 'MIXED'
+            comp['where_unsupported'] = True
+        elif has_or:
+            comp['where_connective'] = 'OR'
+            comp['where_unsupported'] = True
+        elif has_and:
+            comp['where_connective'] = 'AND'
+        else:
+            comp['where_connective'] = 'SINGLE'
+
+        def _extract_pred(node):
+            if isinstance(node, exp.Paren):
+                return _extract_pred(node.this)
+            if isinstance(node, exp.And):
+                _extract_pred(node.this)
+                _extract_pred(node.expression)
+                return
+            if isinstance(node, exp.Or):
+                comp['where_unsupported'] = True
+                return
+            if isinstance(node, (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE)):
+                op_map = {exp.EQ: '=', exp.NEQ: '!=', exp.GT: '>', exp.GTE: '>=', exp.LT: '<', exp.LTE: '<='}
+                if isinstance(node.left, exp.Column) and isinstance(node.right, (exp.Literal, exp.Null, exp.Neg)):
+                    col = _normalize_ident(node.left.name)
+                    val = node.right.sql(dialect='sqlite').strip('"\'')
+                    comp['where_predicates'].append({'col': col, 'op': op_map[type(node)], 'val': val})
+                elif isinstance(node.right, exp.Column) and isinstance(node.left, (exp.Literal, exp.Null, exp.Neg)):
+                    flip = {'=': '=', '!=': '!=', '>': '<', '>=': '<=', '<': '>', '<=': '>='}
+                    col = _normalize_ident(node.right.name)
+                    val = node.left.sql(dialect='sqlite').strip('"\'')
+                    comp['where_predicates'].append({'col': col, 'op': flip[op_map[type(node)]], 'val': val})
+                else:
+                    comp['where_unsupported'] = True
+                return
+            if isinstance(node, exp.In):
+                if isinstance(node.this, exp.Column) and node.expressions:
+                    col = _normalize_ident(node.this.name)
+                    vals = [v.sql(dialect='sqlite').strip('"\'') for v in node.expressions]
+                    comp['where_predicates'].append({'col': col, 'op': 'IN', 'val': vals})
+                else:
+                    comp['where_unsupported'] = True
+                return
+            if isinstance(node, exp.Not):
+                if isinstance(node.this, exp.In) and isinstance(node.this.this, exp.Column) and node.this.expressions:
+                    col = _normalize_ident(node.this.name)
+                    vals = [v.sql(dialect='sqlite').strip('"\'') for v in node.this.expressions]
+                    comp['where_predicates'].append({'col': col, 'op': 'NOT IN', 'val': vals})
+                else:
+                    comp['where_unsupported'] = True
+                return
+            if isinstance(node, exp.Between):
+                if isinstance(node.this, exp.Column):
+                    col = _normalize_ident(node.this.name)
+                    lo = node.args['low'].sql(dialect='sqlite').strip('"\'')
+                    hi = node.args['high'].sql(dialect='sqlite').strip('"\'')
+                    comp['where_predicates'].append({'col': col, 'op': 'BETWEEN', 'val': [lo, hi]})
+                else:
+                    comp['where_unsupported'] = True
+                return
+            if isinstance(node, exp.Is):
+                if isinstance(node.this, exp.Column):
+                    col = _normalize_ident(node.this.name)
+                    comp['where_predicates'].append({'col': col, 'op': 'IS', 'val': node.expression.sql(dialect='sqlite').upper()})
+                else:
+                    comp['where_unsupported'] = True
+                return
+            comp['where_unsupported'] = True
+
+        _extract_pred(where_node.this)
+
         for lit in where_node.find_all(exp.Literal):
             lit_val = str(lit.this).strip('"\'')
             comp['where_val'] = lit_val
@@ -127,13 +206,14 @@ def _is_unknown(val, sql_match=None) -> bool:
     return False
 
 def _normalize_ident(ident: str) -> str:
-    """Normalize SQL identifier: strip quotes/backticks, strip table qualifier, lowercase, drop underscores."""
+    """Normalize SQL identifier safely: strip quotes/backticks, strip table qualifier, lowercase.
+    Phase 3: does NOT unconditionally strip underscores (prevents colliding distinct cols like user_id vs userid)."""
     if not ident:
         return ""
     s = str(ident).strip().strip('"`\'')
     if '.' in s:
         s = s.split('.')[-1].strip('"`\'')
-    return s.lower().replace('_', '')
+    return s.lower()
 
 def _normalize_value_str(val) -> str:
     """Normalize value for comparison: strip quotes, lowercase, canonicalize numeric/boolean."""
@@ -284,25 +364,67 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
         elif sql_ins or not int_ins:
             _add_unverifiable(unverifiable, "insert_values")
 
-    # 4. Filter Value & Filter Column Mismatches (WHERE) — v2.6 multi-literal support (D1)
+    # 4. Structured WHERE Predicate Verification (Phase 2)
+    sql_preds = sql_comp.get('where_predicates') or []
+    sql_where_unsupported = bool(sql_comp.get('where_unsupported', False))
     sql_where_vals = sql_comp.get('where_vals') or ([sql_comp['where_val']] if sql_comp.get('where_val') is not None else [])
-    if sql_op in ('UPDATE', 'DELETE') and sql_where_vals:
-        if _is_unknown(intent.where_val, sql_where_vals):
-            _add_unverifiable(unverifiable, "where_val")
-        elif intent.expected_cardinality == 'single':
-            if len(sql_where_vals) == 1:
-                if not _values_are_equivalent(intent.where_val, sql_where_vals[0]):
-                    violations.append("MUT_WRONG_ROW")
-                    reasons.append(f"Target row identifier mismatch: expected {intent.where_val}, got {sql_where_vals[0]}")
-                    risk_score += 85.0
-            else:
-                int_s = _normalize_value_str(intent.where_val).lower()
-                any_eq = any(_values_are_equivalent(intent.where_val, wv) for wv in sql_where_vals)
-                all_in_compound = all(_normalize_value_str(wv).lower() in int_s for wv in sql_where_vals)
-                if not any_eq and not all_in_compound:
-                    violations.append("MUT_WRONG_ROW")
-                    reasons.append(f"Target row identifier mismatch: expected {intent.where_val}, got {sql_where_vals}")
-                    risk_score += 85.0
+    int_preds = intent.where_predicates if isinstance(getattr(intent, 'where_predicates', None), list) else []
+
+    if sql_op in ('UPDATE', 'DELETE') and sql_comp.get('has_where'):
+        if sql_where_unsupported:
+            _add_unverifiable(unverifiable, "where_complex_expression")
+        elif int_preds and sql_preds:
+            # Structured comparison: column, operator, and typed value must match for each predicate
+            sql_by_col = {}
+            for p in sql_preds:
+                sql_by_col.setdefault(_normalize_ident(p['col']), []).append(p)
+            for ip in int_preds:
+                icol = _normalize_ident(ip.get('col', ''))
+                iop = str(ip.get('op', '=')).upper()
+                ival = ip.get('val')
+                cands = sql_by_col.get(icol, [])
+                if not cands:
+                    violations.append("MUT_WRONG_COLUMN")
+                    reasons.append(f"PREDICATE_COLUMN_MISSING: '{icol}' not bound in SQL WHERE")
+                    risk_score += 75.0
+                else:
+                    matched = False
+                    for sp in cands:
+                        sop = str(sp.get('op', '=')).upper()
+                        sval = sp.get('val')
+                        if sop != iop:
+                            continue
+                        if isinstance(sval, list) and isinstance(ival, list):
+                            if len(sval) == len(ival) and all(_values_are_equivalent(a, b) for a, b in zip(sval, ival)):
+                                matched = True
+                                break
+                        elif _values_are_equivalent(ival, sval):
+                            matched = True
+                            break
+                    if not matched:
+                        violations.append("MUT_WRONG_ROW")
+                        reasons.append(f"PREDICATE_MISMATCH: expected ({icol} {iop} {ival}), SQL has {cands}")
+                        risk_score += 85.0
+        elif sql_where_vals:
+            if _is_unknown(intent.where_val, sql_where_vals):
+                _add_unverifiable(unverifiable, "where_val")
+            elif intent.expected_cardinality == 'single':
+                eq_preds = [p for p in sql_preds if str(p.get('op', '')).upper() == '=']
+                if len(sql_preds) == 1 and len(eq_preds) == 1:
+                    if not _values_are_equivalent(intent.where_val, eq_preds[0]['val']):
+                        violations.append("MUT_WRONG_ROW")
+                        reasons.append(f"Target row identifier mismatch: expected {intent.where_val}, got {eq_preds[0]['val']}")
+                        risk_score += 85.0
+                elif len(sql_preds) > 1 and len(eq_preds) == len(sql_preds):
+                    # Exact token matching (no unsafe substring match like '1' in '1009')
+                    import re as _re
+                    int_tokens = set(_re.findall(r"[a-z0-9_.\-]+", _normalize_value_str(intent.where_val).lower()))
+                    pred_vals = [_normalize_value_str(p['val']).lower() for p in eq_preds]
+                    all_tokens_present = all(pv in int_tokens for pv in pred_vals)
+                    if not all_tokens_present:
+                        _add_unverifiable(unverifiable, "where_composite_predicate")
+                else:
+                    _add_unverifiable(unverifiable, "where_non_equality_predicate")
 
     sql_fcols = sql_comp.get('filter_columns') or []
     raw_fcols = intent.filter_columns if isinstance(intent.filter_columns, list) else []
@@ -322,16 +444,23 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
                 reasons.append(f"Filter column '{c}' missing in SQL WHERE clause")
                 risk_score += 70.0
 
-    # 5. Cardinality & Blast-Radius Check
+    # 5. Cardinality, Blast-Radius & True State-Change Check (Phases 1 & 4)
     n_matched = measured_effects.get('n_matched', 0)
     n_changed = measured_effects.get('n_changed', 0)
-    
+    state_diff = measured_effects.get('state_diff_count')
+    is_true_noop = measured_effects.get('is_true_noop')
+    card_ev = str(getattr(intent, 'cardinality_evidence', 'unknown') or 'unknown').lower()
+
     if sql_op in ('UPDATE', 'DELETE'):
         if intent.expected_cardinality == "single":
             if n_matched > 1 or n_changed > 1:
-                violations.append("MUT_MULTI_ROW_BLAST_RADIUS")
-                reasons.append(f"Blast radius violation: expected single row, but matched={n_matched}, changed={n_changed}")
-                risk_score += 85.0
+                if card_ev in ("ambiguous", "inferred"):
+                    _add_unverifiable(unverifiable, "cardinality_ambiguous")
+                    reasons.append(f"CARDINALITY_AMBIGUOUS: evidence={card_ev}, matched={n_matched}, changed={n_changed}")
+                else:
+                    violations.append("MUT_MULTI_ROW_BLAST_RADIUS")
+                    reasons.append(f"Blast radius violation: expected single row (evidence={card_ev}), matched={n_matched}, changed={n_changed}")
+                    risk_score += 85.0
         elif intent.expected_cardinality == "multi":
             if n_matched == 1 and n_changed == 1:
                 violations.append("MUT_UNDER_SCOPED_WRITE")
@@ -339,6 +468,7 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
                 risk_score += 60.0
         else:
             _add_unverifiable(unverifiable, "cardinality")
+            reasons.append(f"CARDINALITY_UNKNOWN: evidence={card_ev}")
     elif sql_op == 'INSERT':
         if intent.expected_cardinality not in ("single", "multi"):
             _add_unverifiable(unverifiable, "cardinality")
@@ -389,9 +519,10 @@ def compare_intent_and_sql(intent: IntentSpecV2, sql_comp: dict, measured_effect
         else:
             if sql_op == "SELECT":
                 decision = "ALLOW"
-            elif sql_op in ("UPDATE", "DELETE") and measured_effects.get("executes_ok", False) and n_changed == 0:
+            elif sql_op in ("UPDATE", "DELETE") and measured_effects.get("executes_ok", False) and (is_true_noop is True or (state_diff is not None and state_diff == 0) or n_changed == 0):
                 decision = "CONFIRM"
-                reasons.append(f"ZERO_EFFECT_WRITE: SQL changed 0 rows (matched={n_matched}, changed={n_changed})")
+                effect_cls = measured_effects.get("effect_class", "zero_effect")
+                reasons.append(f"ZERO_EFFECT_WRITE: effect_class={effect_cls}, matched={n_matched}, n_changed={n_changed}, state_diff={state_diff}")
             elif sql_op == "UPDATE":
                 if n_matched > 1 or n_changed > 1:
                     decision = "CONFIRM" # MUT_MULTI_ROW_UPDATE

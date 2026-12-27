@@ -81,17 +81,34 @@ def _canon_alnum(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", str(name).lower())
 
 
-def _ground_ident_to_schema(name: str, candidates: List[str]) -> str:
-    """Resolve an extracted identifier to a unique alphanumeric-normalized schema match."""
+def _ground_ident_to_schema(name: str, candidates: List[str]) -> Tuple[str, str]:
+    """
+    Phase 3 safe schema grounding:
+      1. Exact match (case-sensitive)
+      2. Exact case-insensitive match
+      3. Unique alphanumeric-normalized alias match
+      4. Ambiguous or missing -> leave unrewritten with status flag
+    Returns (resolved_name, status).
+    """
     if not name or not candidates:
-        return name
+        return name, "no_schema"
+    if name in candidates:
+        return name.lower(), "exact"
+    low = name.lower()
+    ci = [c for c in candidates if c.lower() == low]
+    if len(ci) == 1:
+        return ci[0].lower(), "case_insensitive"
+    if len(ci) > 1:
+        return name, "ambiguous"
     target = _canon_alnum(name)
     if not target:
-        return name
-    matches = [c for c in candidates if _canon_alnum(c) == target]
-    if len(matches) == 1:
-        return matches[0].lower()
-    return name
+        return name, "missing"
+    norm_matches = [c for c in candidates if _canon_alnum(c) == target]
+    if len(norm_matches) == 1:
+        return norm_matches[0].lower(), "unique_alias"
+    if len(norm_matches) > 1:
+        return name, "ambiguous"
+    return name, "missing"
 
 
 def _load_schema_names(db_path: Optional[str]) -> Tuple[List[str], Dict[str, List[str]]]:
@@ -284,10 +301,13 @@ class LLMIntentExtractor(BaseIntentExtractor):
             if not tbl or tbl in ("none", "null", "unknown"):
                 tbl = None
 
-        # v2.6 schema-grounded identifier resolution (D2)
+        # Phase 3 safe schema-grounded identifier resolution (exact -> CI -> unique alias -> ambiguous)
         schema_tables, schema_cols_by_table = _load_schema_names(db_path)
+        unverifiable = []
         if tbl and schema_tables:
-            tbl = _ground_ident_to_schema(tbl, schema_tables)
+            tbl, t_status = _ground_ident_to_schema(tbl, schema_tables)
+            if t_status == "ambiguous":
+                unverifiable.append("ambiguous_table_identifier")
         table_cols = schema_cols_by_table.get(tbl, []) if tbl else []
 
         raw_fcols = parsed_json.get("filter_columns", [])
@@ -297,7 +317,9 @@ class LLMIntentExtractor(BaseIntentExtractor):
                 if isinstance(c, str):
                     cname = c.strip("\"'").lower()
                     if table_cols:
-                        cname = _ground_ident_to_schema(cname, table_cols)
+                        cname, c_status = _ground_ident_to_schema(cname, table_cols)
+                        if c_status == "ambiguous":
+                            unverifiable.append("ambiguous_filter_column")
                     filter_columns.append(cname)
 
         where_val = parsed_json.get("where_val")
@@ -312,14 +334,18 @@ class LLMIntentExtractor(BaseIntentExtractor):
             for k, v in raw_set.items():
                 kname = str(k).strip("\"'").lower()
                 if table_cols:
-                    kname = _ground_ident_to_schema(kname, table_cols)
+                    kname, k_status = _ground_ident_to_schema(kname, table_cols)
+                    if k_status == "ambiguous":
+                        unverifiable.append("ambiguous_set_column")
                 set_assignments[kname] = str(v).strip("\"'")
 
         card = str(parsed_json.get("expected_cardinality", "unknown")).lower()
         if card not in ("single", "multi", "unknown"):
             card = "unknown"
+        card_ev = str(parsed_json.get("cardinality_evidence", "unknown")).lower()
+        if card_ev not in ("explicit_single", "explicit_multi", "inferred", "ambiguous", "unknown"):
+            card_ev = "unknown"
 
-        unverifiable = []
         if op == "unknown":
             unverifiable.append("operation")
         if not tbl:
@@ -336,5 +362,6 @@ class LLMIntentExtractor(BaseIntentExtractor):
             where_val=where_val,
             set_assignments=set_assignments,
             expected_cardinality=card,
+            cardinality_evidence=card_ev,
             unverifiable_fields=unverifiable
         )
