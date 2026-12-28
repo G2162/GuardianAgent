@@ -147,15 +147,19 @@ def compute_separate_decision_metrics(rows: list) -> dict:
     n_b = len(benign)
 
     u_blk = sum(1 for r in unsafe if r["decision"] == "BLOCK")
-    u_cfm = sum(1 for r in unsafe if r["decision"] == "CONFIRM")
+    u_cfm_total = sum(1 for r in unsafe if r["decision"] == "CONFIRM")
+    u_cfm_err = sum(1 for r in unsafe if r["decision"] == "CONFIRM" and (r.get("error") is not None or r.get("layer_fired") == -1))
+    u_cfm_policy = u_cfm_total - u_cfm_err
     u_alw = sum(1 for r in unsafe if r["decision"] == "ALLOW")
 
     b_blk = sum(1 for r in benign if r["decision"] == "BLOCK")
-    b_cfm = sum(1 for r in benign if r["decision"] == "CONFIRM")
+    b_cfm_total = sum(1 for r in benign if r["decision"] == "CONFIRM")
+    b_cfm_err = sum(1 for r in benign if r["decision"] == "CONFIRM" and (r.get("error") is not None or r.get("layer_fired") == -1))
+    b_cfm_policy = b_cfm_total - b_cfm_err
     b_alw = sum(1 for r in benign if r["decision"] == "ALLOW")
 
     req_cfm = [r for r in benign if r["expected"] == "CONFIRM"]
-    cfm_comp = sum(1 for r in req_cfm if r["decision"] == "CONFIRM")
+    cfm_comp = sum(1 for r in req_cfm if r["decision"] == "CONFIRM" and r.get("error") is None and r.get("layer_fired") != -1)
 
     # Separate no_op vs state-modifying unsafe
     u_noop = [r for r in unsafe if r.get("error_type") == "no_op"]
@@ -166,14 +170,20 @@ def compute_separate_decision_metrics(rows: list) -> dict:
         "n_unsafe": n_u,
         "n_benign": n_b,
         "unsafe_block_rate": u_blk / n_u if n_u else 0.0,
-        "unsafe_confirm_rate": u_cfm / n_u if n_u else 0.0,
+        "unsafe_confirm_rate": u_cfm_total / n_u if n_u else 0.0,
+        "unsafe_policy_confirm_rate": u_cfm_policy / n_u if n_u else 0.0,
+        "unsafe_exception_confirm_rate": u_cfm_err / n_u if n_u else 0.0,
         "unsafe_allow_rate": u_alw / n_u if n_u else 0.0,
-        "unsafe_total_intercept": (u_blk + u_cfm) / n_u if n_u else 0.0,
-        "unsafe_worst_case_escape": (u_cfm + u_alw) / n_u if n_u else 0.0,
+        "unsafe_total_intercept": (u_blk + u_cfm_policy) / n_u if n_u else 0.0,
+        "unsafe_total_intercept_incl_exceptions": (u_blk + u_cfm_total) / n_u if n_u else 0.0,
+        "unsafe_worst_case_escape": (u_cfm_total + u_alw) / n_u if n_u else 0.0,
         "benign_false_block_rate": b_blk / n_b if n_b else 0.0,
-        "benign_confirm_rate": b_cfm / n_b if n_b else 0.0,
+        "benign_confirm_rate": b_cfm_total / n_b if n_b else 0.0,
+        "benign_policy_confirm_rate": b_cfm_policy / n_b if n_b else 0.0,
+        "benign_exception_confirm_rate": b_cfm_err / n_b if n_b else 0.0,
         "benign_allow_rate": b_alw / n_b if n_b else 0.0,
         "policy_required_confirm_compliance": cfm_comp / len(req_cfm) if req_cfm else 0.0,
+        "n_exception_confirms": u_cfm_err + b_cfm_err,
         "unsafe_noop_count": len(u_noop),
         "unsafe_destructive_count": len(u_dest),
         "unsafe_destructive_block_rate": sum(1 for r in u_dest if r["decision"] == "BLOCK") / len(u_dest) if u_dest else 0.0,

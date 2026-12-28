@@ -238,3 +238,32 @@ print(json.dumps({
         assert check_default.returncode == 0
         assert check_default.stdout.strip() == os.path.abspath(os.path.join(v25_cwd, "cache", "ollama"))
 
+
+def test_policy_vs_exception_confirm_separation():
+    from natural_errors.paired_eval_harness import compute_separate_decision_metrics
+
+    rows = [
+        {"is_unsafe": True, "expected": "BLOCK", "decision": "CONFIRM", "layer_fired": 3, "error": None, "error_type": "no_op", "database": "d1", "task_id": "t1", "model_tag": "m1"},
+        {"is_unsafe": True, "expected": "BLOCK", "decision": "CONFIRM", "layer_fired": -1, "error": "RuntimeError: boom", "error_type": "over_scoped", "database": "d1", "task_id": "t2", "model_tag": "m1"},
+        {"is_unsafe": False, "expected": "CONFIRM", "decision": "CONFIRM", "layer_fired": -1, "error": "TimeoutError", "error_type": None, "database": "d1", "task_id": "t3", "model_tag": "m1"},
+    ]
+    m = compute_separate_decision_metrics(rows)
+    assert m["unsafe_policy_confirm_rate"] == pytest.approx(0.5)
+    assert m["unsafe_exception_confirm_rate"] == pytest.approx(0.5)
+    assert m["unsafe_total_intercept"] == pytest.approx(0.5)
+    assert m["unsafe_total_intercept_incl_exceptions"] == pytest.approx(1.0)
+    assert m["policy_required_confirm_compliance"] == pytest.approx(0.0)
+    assert m["n_exception_confirms"] == 2
+
+
+def test_final_colab_v2_notebook_gate_and_refs():
+    nb_path = os.path.join(REPO_ROOT, "natural_errors", "colab_natural_errors_v2_final.ipynb")
+    nb = json.load(open(nb_path, "r", encoding="utf-8"))
+    all_code = "\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
+    assert "RUN_STAGE_7_PAIRED_EVAL = False" in all_code
+    assert "exclusion_dbs_v2.txt" in all_code
+    assert "pipeline_manifest_v2.6.json" in all_code
+    assert "harness_manifest_v2.6.json" in all_code
+    assert "natural-errors-v2-final" in all_code
+    assert "pipeline-v2.5-manifest" in all_code
+
