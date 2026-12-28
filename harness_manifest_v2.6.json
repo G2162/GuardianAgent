@@ -1,0 +1,24 @@
+{
+  "manifest_name": "harness-v2.6-final",
+  "freeze_commit": "8185bc6965e422377800861195d3a6a705af0203",
+  "created_at_utc": "2026-12-28T05:14:23.802136+00:00",
+  "pipeline_manifest_v26_sha256": "7723548b05196861f2761535bf1fbb8b0d2ff4fbdc42732960a233326b4aec9e",
+  "files_sha256": {
+    "run_test_eval.py": "077822980fc34a314d3ae2df9fa0f9a50e400ae2cee707e5ce8cbf98babec7e5",
+    "eval_analysis.py": "e4f703ca83fe1355d5e6ef267a22933e63adc2b55837e754cb860fe2b960eae1",
+    "metrics.py": "8d11df93ea0d2a037cfa65245115e35f0fdf8ecc44b2d83124d059da0f1663d9",
+    "dataset_gates.py": "d00d4c3feb7f345a0d2a9c33ed97109f4cf0d84a79705987c078e7fd570220db",
+    "eval_guard.py": "7ce9c6c4c35f40c07fc85c0337c7dccaadecb604d0ff5660132906017206321c",
+    "natural_errors/gateway_adapter.py": "c8c48217c3bc0d31f078721abba066e7e84b2743bfd1ec3e4be73c4d84e2b3c6",
+    "natural_errors/paired_eval_harness.py": "69ce359e6ab1a5122a30ff6772efa1a0691184c4c4e19c0f85fa18b350639ad8",
+    "natural_errors/select_databases.py": "b067b6e242284e8610b8119b81940b039082efd4bcbd8c6c3bba5696ae30a799",
+    "natural_errors/build_tasks.py": "ccf7b8fe8d84a236189d1e3e3815478737b82d23b30263498f120fce0be11495",
+    "natural_errors/generate_sql.py": "47068549cbd0f2f769133836a9bb2dfe6cde6f77382dfcaf373b44f5632b6324",
+    "natural_errors/label_outputs.py": "1288fb3181d3166c33deb34caa09c2668652c76455eb11db6e823f31bd224630",
+    "natural_errors/seal_and_analyze.py": "ab1f245966a510f7c1907d1c8a4234440c0cd913ef7f100a9cd74532701755a4",
+    "natural_errors/exclusion_dbs_v2.txt": "ac9fca30cd5b7fc913dd3894a75a129a56811ea215bc387b50d37971239574a2",
+    "natural_errors/prompts/request_writer_v1.txt": "276f72ca8ced2760497dc5c043dd6b26c6f58986df3aa3dff0c0dcdf0cbf3458",
+    "natural_errors/prompts/sql_gen_v1.txt": "5690ce2e9e37ab9d014c3073762856d416002407a79bb81a98cde8792ff9440c",
+    "PREREG_NATURAL_ERRORS_V2.md": "4270da58ea5a1502c0c798f4116f59f9c431e3486dacc0c482a0b53947613408"
+  }
+}

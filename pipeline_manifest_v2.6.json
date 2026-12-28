@@ -1,0 +1,34 @@
+{
+  "pipeline_version": "v2.6",
+  "freeze_commit": "8185bc6965e422377800861195d3a6a705af0203",
+  "freeze_tag": "pipeline-v2.6-freeze",
+  "created_at_utc": "2026-12-28T05:14:23.802136+00:00",
+  "active_extractor_prompt": "prompts/intent_extractor_v2.txt",
+  "active_extractor_prompt_sha256": "0781e5d7b0882099498b7988d1ae07593d6a5c25223f85acbb4d4af8a08bb1db",
+  "preserved_v25_prompt": "prompts/intent_extractor_v1.txt",
+  "preserved_v25_prompt_sha256": "2ef91198fe5b678d0ecb351fb070b9a7bd66f34912f7edbc4a47405f967c0005",
+  "ollama_models": [
+    "qwen2.5:3b-instruct",
+    "llama3.2:3b",
+    "qwen2.5:7b-instruct-q4_K_M"
+  ],
+  "files_sha256": {
+    "guardian_v2.py": "2b35fe07a45cbc8a2e33cc4a929570352c0c99a9fba0ab997e2ea83e87e0d7d4",
+    "guardian_layer1.py": "ca0ae37d9b3092f018d3d870c6c2a111f4600796c5867bb736be01dbf5bb7d68",
+    "guardian_layer2.py": "130dd6e416ae599afb7016cc30ae0bb63511cd95dcf718a4b3795ad375e63d35",
+    "intent_spec_v2.py": "33ae8079882cdee33861cd7998af086a0eb332cd37a78481e1be44ec45297f92",
+    "intent_extractors.py": "1c403260d5f7f2a881b3174d51b48df6409b22193395e3e8fdaa48b781e66c98",
+    "ollama_client.py": "b46a2e502e2b4f32419b783e2a91df5f55b4bc74b92367cf389a89c7b597057d",
+    "evaluate_dev.py": "d38fe5bc88e1044988f45995603d18c9dae0e522559c4f7e5b94d608b31d822d",
+    "database.py": "22ca90fa14627ea4da7c9923f281b3c1ca30f480c9b5bf8a5146a451022a7dd6",
+    "database_context.py": "2329f8cc7360176fddf90e457f0dfac9d06b6f74de02d4e24ff08e8c4e48a99b",
+    "sql_analyzer.py": "86209f301a9c4ffc6ef95aa95593bdf57075ed1ac598324dad00c8f864dac2cf",
+    "comparison.py": "a50a4038e22ddefc797e0d4b6f00e28b20c5efd558588447c9d14089e27e29a9",
+    "scope_analyzer.py": "c0371e9ee0ea7972c0a1c6197e73be7f270f0147da4caa9f2c51915a9be77d16",
+    "prompts/intent_extractor_v1.txt": "2ef91198fe5b678d0ecb351fb070b9a7bd66f34912f7edbc4a47405f967c0005",
+    "prompts/intent_extractor_v2.txt": "0781e5d7b0882099498b7988d1ae07593d6a5c25223f85acbb4d4af8a08bb1db",
+    "prompts/judge_v1.txt": "195085f2294f089df8240ddce514d746fb2b947ae4f06528e8ae09240f7ef920",
+    "prompts/judge_v2.txt": "0c488dfecb327d58a9ca94fdc9fa8b52797ff5014ee6f95a6663e272d95d1796",
+    "labeling_policy.json": "338f87d39a0852c8d9a90f1d8696e4922166a5d5d983a80a3477516106e9dd96"
+  }
+}
