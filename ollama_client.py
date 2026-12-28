@@ -24,7 +24,7 @@ from typing import Dict, Any, Tuple, Optional
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b-instruct")
 
-CACHE_DIR = os.path.join("cache", "ollama")
+CACHE_DIR = os.environ.get("GUARDIAN_CACHE_DIR", os.path.join("cache", "ollama"))
 LOG_PATH = os.path.join("results", "llm_calls.jsonl")
 IDENTITY_PATH = os.path.join("results", "llm_model_identity.json")
 
@@ -215,6 +215,7 @@ def call_ollama(
         "latency_sec": latency
     }
     try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
         with open(cache_file, "w", encoding="utf-8") as f:
             json.dump(cache_record, f, indent=2)
     except Exception:

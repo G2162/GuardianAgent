@@ -35,7 +35,7 @@ echo "=== [4/5] Pulling models and verifying digests ==="
 python3 - <<'PY'
 import json, os, subprocess, sys, urllib.request, yaml
 
-cfg = yaml.safe_load(open("natural_errors/config.yaml", encoding="utf-8"))
+cfg = yaml.safe_load(open("natural_errors/config_v2.yaml", encoding="utf-8"))
 host = cfg.get("ollama_host", "http://localhost:11434").rstrip("/")
 models = cfg.get("models", [])
 rw_model = cfg.get("request_writer_model")

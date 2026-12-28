@@ -21,7 +21,7 @@ Report `BLOCK`, `CONFIRM`, and `ALLOW` **separately** (never collapse `CONFIRM` 
 - Uncertainty: **database-clustered bootstrap 95% CIs** (1,000 resamples) and paired `v2.6 - v2.5` difference CIs.
 
 ## 4. Database Selection & Separation
-- Exclude all 40 databases in `natural_errors/exclusion_dbs.txt` (13 held-out test DBs + 27 dev DBs).
+- Exclude all **52** databases in `natural_errors/exclusion_dbs_v2.txt`: the original 40 excluded databases (13 held-out test DBs + 27 dev DBs in preserved `natural_errors/exclusion_dbs.txt`) **plus** all 12 Natural Errors v1 databases (`allergy_1`, `chinook_1`, `club_1`, `college_3`, `csu_1`, `dorm_1`, `formula_1`, `hr_1`, `inn_1`, `restaurant_1`, `store_1`, `voter_2`).
 - Separate development cohort from the final evaluation cohort; never tune prompts or thresholds on final evaluation outputs.
 
 ## 5. Task Acceptance & Request Validation Criteria
