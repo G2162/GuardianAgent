@@ -422,6 +422,7 @@ def build_synthetic_fresh(
     exclusion_file: str = "natural_errors/exclusion_dbs_v2.txt",
     extra_exclude_jsons: list = None,
     n_databases: int = 12,
+    min_main_rows: int = 30,
     max_pairs_per_db: int = 75,
     seed: int = 101,
 ) -> dict:
@@ -430,6 +431,7 @@ def build_synthetic_fresh(
         exclusion_file=exclusion_file,
         extra_exclude_jsons=extra_exclude_jsons,
         n_databases=n_databases,
+        min_main_rows=min_main_rows,
         seed=seed,
     )
     all_records = []
@@ -449,6 +451,7 @@ def build_synthetic_fresh(
     manifest = {
         "benchmark": "synthetic_fresh_experiment_a",
         "seed": seed,
+        "min_main_rows": min_main_rows,
         "dataset_path": data_path.replace("\\", "/"),
         "dataset_sha256": sha,
         "n_records": len(all_records),
@@ -471,6 +474,7 @@ def main():
     ap.add_argument("--exclusion-file", default="natural_errors/exclusion_dbs_v2.txt")
     ap.add_argument("--extra-exclude-json", action="append", default=[])
     ap.add_argument("--n-dbs", type=int, default=12)
+    ap.add_argument("--min-main-rows", type=int, default=30, help="Minimum rows in main table (default 30; amended Experiment A uses 20).")
     ap.add_argument("--max-pairs-per-db", type=int, default=75)
     ap.add_argument("--seed", type=int, default=101)
     args = ap.parse_args()
@@ -480,6 +484,7 @@ def main():
         exclusion_file=args.exclusion_file,
         extra_exclude_jsons=args.extra_exclude_json,
         n_databases=args.n_dbs,
+        min_main_rows=args.min_main_rows,
         max_pairs_per_db=args.max_pairs_per_db,
         seed=args.seed,
     )

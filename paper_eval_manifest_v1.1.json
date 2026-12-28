@@ -1,0 +1,16 @@
+{
+  "manifest_name": "paper-eval-harness-v1.1",
+  "created_at_utc": "2026-12-28T06:18:46.782992+00:00",
+  "amends": "paper-eval-harness-v1",
+  "exp_a_min_main_rows": 20,
+  "pipeline_manifest_v26_sha256": "7723548b05196861f2761535bf1fbb8b0d2ff4fbdc42732960a233326b4aec9e",
+  "harness_manifest_v26_sha256": "d06b11656a989f88ecf43e5fb6fa098e63036978873a96d90e621971eec893bb",
+  "files_sha256": {
+    "PREREG_AMENDMENT_SINGLE_FRAMEWORK.md": "ff2ece612b0f7c55fc11f35904aae04d9ed3d7046f20ee0ceb7ffd38b2aade91",
+    "PREREG_AMENDMENT_EXP_A_MIN_ROWS_20.md": "b1e9b2b27f9e684f49bf307c7609c1190a5ea62572b479691f3d663ff26325c4",
+    "paper_eval/build_synthetic_fresh.py": "aca2be1de682e838d013efbc54f586fe413f9f2a57576d8b09ca2760d80a20d7",
+    "paper_eval/baselines_and_ablations.py": "b217d0f293149c25b4749cdebe9e8442460e21a6e04f89726170e4a9c993004d",
+    "paper_eval/colab_paper_evaluation.ipynb": "48f11ad8e5a285bdd2e36e5b887922d761445db96359af6247520e661be869ea",
+    "tests/test_paper_eval.py": "242d03b4793bd16739b30f0f8a5ca965790597a382db38e2f3ec00528a8898a9"
+  }
+}

@@ -111,3 +111,35 @@ def test_paper_colab_notebook_gates_and_refs():
     assert "paper-eval-harness-v1" in code
     assert "pipeline_manifest_v2.6.json" in code
     assert "exclusion_dbs_v2.txt" in code
+
+
+def test_min_main_rows_20_threshold():
+    with tempfile.TemporaryDirectory() as td:
+        sroot = os.path.join(td, "spider")
+        for db_name, nrows in (("db_19", 19), ("db_20", 20)):
+            d = os.path.join(sroot, db_name)
+            os.makedirs(d, exist_ok=True)
+            conn = sqlite3.connect(os.path.join(d, f"{db_name}.sqlite"))
+            conn.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, cat TEXT, qty INTEGER)")
+            conn.execute("CREATE TABLE bins (bid INTEGER PRIMARY KEY, label TEXT)")
+            conn.executemany(
+                "INSERT INTO items VALUES (?, ?, ?)",
+                [(i, "a" if i % 2 == 0 else "b", 10 + (i % 4)) for i in range(1, nrows + 1)],
+            )
+            conn.executemany("INSERT INTO bins VALUES (?, ?)", [(1, "x"), (2, "y")])
+            conn.commit()
+            conn.close()
+
+        excl_file = os.path.join(td, "excl.txt")
+        open(excl_file, "w", encoding="utf-8").write("hist_db\n")
+
+        # Default 30 excludes both
+        man30 = build_synthetic_fresh(sroot, os.path.join(td, "out30"), exclusion_file=excl_file, n_databases=2, max_pairs_per_db=5, seed=101)
+        assert man30["min_main_rows"] == 30
+        assert man30["database_selection"]["n_chosen"] == 0
+
+        # Amended 20 selects db_20 only (db_19 still excluded)
+        man20 = build_synthetic_fresh(sroot, os.path.join(td, "out20"), exclusion_file=excl_file, n_databases=2, min_main_rows=20, max_pairs_per_db=5, seed=101)
+        assert man20["min_main_rows"] == 20
+        assert man20["database_selection"]["n_chosen"] == 1
+        assert man20["database_selection"]["databases"][0]["database"] == "db_20"
